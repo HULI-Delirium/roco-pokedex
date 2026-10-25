@@ -1,0 +1,84 @@
+# 洛克王国：世界 · 精灵数据平台
+
+《数据库系统原理》课程设计。把上游 BinData 配置表导入自建 MySQL，用网页提供四类查询：
+
+1. **图鉴筛选**（精灵级，支持名字 / 编号 / 属性多选 / 赛季）
+2. **属性分层筛选**（五层优先级：双全中 → 纯属性 → 混属性，组间按点选顺序）
+3. **蛋预测**（重量 + 尺寸 → 分箱匹配样本 → 候选项与概率，附样本量 n）
+4. **技能学习面反查**（本身可学 / 技能石可学，按精灵聚合）
+
+评分重心在**数据库层**：ER、范式、视图、索引、CHECK、生成列、事务、触发器、EXISTS 半连接。
+前端够清晰即可，不为了好看牺牲数据库侧的工作量。
+
+## 当前状态
+
+| 阶段 | 内容 | 状态 |
+|---|---|---|
+| 0 | 环境（MySQL 8.4.9 / Python 3.12.10 / Node 24.22.1） | ✅ 完成，见 `docs/00-facts.md` |
+| 1 | 工作区骨架、git、文档占位 | ✅ 本提交 |
+| 2 | M0 数据勘察 → `01-data-inventory.md`、`02-data-dictionary.md` | ⏳ 下一步 |
+| 3 | M1 设计 → `db/schema.sql`、`03-ER.md`、`04-normalization.md` | ⏳ |
+| 4–5 | M2 导入管线 + 后端骨架 | ⏳ |
+| 6–7 | M3 四个核心查询 + M4 前端 | ⏳ |
+| 8 | M5 验收与答辩材料 | ⏳ |
+
+**数据尚未拉取**，`data/upstream/` 为空时属于正常状态。
+
+## 从零跑起来（M2 完成后生效，当前为占位）
+
+```powershell
+# 1. 准备环境
+Copy-Item .env.example .env      # 填入 DB 密码
+py -3.12 -m pip install -r backend/requirements.txt
+
+# 2. 建表
+mysql -u roco -p roco < db/schema.sql
+
+# 3. 导入数据
+py -3.12 tools/import_all.py
+
+# 4. 起后端
+cd backend ; py -3.12 -m uvicorn app.main:app --reload --port 8000
+
+# 5. 起前端
+cd frontend ; npm install ; npm run dev
+```
+
+## 目录约定
+
+```
+AGENTS.md              给 AI 的项目宪法，每轮开工先读
+docs/00-facts.md       已核实事实（只写跑过命令的）
+docs/源/                两份原始文档，只读，不修改
+db/schema.sql          建表唯一真源（表/视图/生成列/触发器/CHECK）
+db/seed/               属性固定顺序等基础数据
+db/queries/            复杂查询独立成文件（分层排序、蛋预测）
+db/verify.sql          可重复执行的自检 SQL
+data/raw/              上游原始，只读，不进 git
+data/work/             清洗中间产物
+data/selected/         实际用到的文件快照 + sha256 + 抓取日期
+tools/                 inspect_json.py 等一次性脚本
+backend/app/           FastAPI 应用
+frontend/src/          Vue 应用
+```
+
+## 文档索引
+
+| 文件 | 作用 | 产出阶段 |
+|---|---|---|
+| `docs/00-facts.md` | 已核实事实，防幻觉第一道墙 | 阶段 1 |
+| `docs/01-data-inventory.md` | 数据盘点（脚本生成 + 人工结论） | M0 |
+| `docs/02-data-dictionary.md` | 数据字典，DDL 与导入脚本的唯一依据 | M0 |
+| `docs/03-ER.md` | ER 图与表说明 | M1 |
+| `docs/04-normalization.md` | 范式分析与分解过程（答辩素材） | M1 |
+| `docs/05-api.md` | 接口契约 | M2 |
+| `docs/06-test-plan.md` | 验收用例 | M5 |
+| `docs/DECISIONS.md` | 决策记录（含放弃的备选与原因） | 持续 |
+
+## 已知约定
+
+- 表名单数（`sprite` 不是 `sprites`）；标识符英文 `snake_case`；注释中文。
+- 任何新查询交付时附 `EXPLAIN` 的 `type` 与 `rows`。
+- 业务规则下沉到 SQL，不在 Python 里循环实现。
+- 密码只从 `.env` 读，不进命令行、不进 git。
+- 详细规则见 `AGENTS.md`，冲突时以当轮明确指令为准，但必须在回复里指出冲突。

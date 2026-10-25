@@ -1,0 +1,29 @@
+# ---- 数据 ----
+# 上游数据太大且非本仓库产物, 只保留盘点文档
+data/raw/
+data/upstream/
+*.csv
+!docs/samples/*.csv
+
+# ---- 环境与密钥 ----
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+dist/
+.vite/
+
+# ---- 编辑器 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---- 数据库 ----
+*.sql.gz
+*.dump
