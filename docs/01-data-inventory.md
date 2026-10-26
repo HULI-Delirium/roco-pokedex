@@ -3,6 +3,7 @@
 - 生成时间: 2026-10-25 14:41
 - 上游 commit: 4f685ac
 - 覆盖文件: 24
+- **人工结论修订: 2026-10-26（P3 复核，见 §0/§2/§3/§5 的 ⚠ 标记）**
 
 > 下半部分是 `tools/inspect_json.py` 的机械输出（字段路径/类型/非空率/样例），
 > 本节是人工结论。**两者冲突时以机械输出为准**，改本节。
@@ -13,7 +14,7 @@
 
 1. **导入主源是 `pets/{id}.json` + `Pets.json`（1065 只），不是 BinData。** 属性、种族值、进化树、技能池、首领标志位都在里面，且属性 id 直接是 `types.json` 的编号。
 2. **属性 id 有三套互不兼容的体系。** `pets` 用 `types.json` 的（草=2/火=3/水=4/光=5/地=6/冰=7）；`PETBASE_CONF.unit_type` 用另一套（草=3/火=4/水=5/光=6/地=8/冰=9）；`TYPE_DICTIONARY` 是第三套且已损坏。混用必错。
-3. **`tables/` 是裁剪版，不能当全量源。** `tables/PETBASE_CONF` 只有 1065 条（与 pets 数量一致），且缺 `PET_CONF`、`LEVEL_SKILL_CONF`。只作校验。
+3. ⚠ **（2026-10-26 更正）`tables/` 不是裁剪版。** 它 12 个文件与 `BinData/` 同名文件**逐条内容完全相同**（`content_equal=True`），只是"精选 12 个文件"的镜像，缺 `PET_CONF`/`LEVEL_SKILL_CONF`。真正要记的是：**主源用 `pets`，BinData 全量目录比 `tables/` 完整**。
 
 ## 1. 规模一览（实测，2026-10-25，上游 commit 4f685ac）
 
@@ -24,7 +25,7 @@
 | `pets/*.json` | 1065 个文件 | `id` | **精灵详情，主源** |
 | `PetSkillIndex.json` | 两段（`entries` / `skills`） | `pet_id` / `skill id` | 技能学习面索引 |
 | `moves.json` | 475 | `id` | 技能简表（字段少于 SKILL_CONF） |
-| `tables/PETBASE_CONF` | 1065 | `id` | 种属（裁剪版） |
+| `tables/PETBASE_CONF` | 1065 | `id` | 种属（与 BinData 同名文件完全相同） |
 | `tables/PET_EGG_CONF` | 1623 | `pet_id` | 蛋重量/尺寸区间 |
 | `tables/PET_EVOLUTION_CONF` | 309 | `id` | 进化链 |
 | `tables/PET_HANDBOOK` | 347 | `id` | 图鉴编号/描述 |
@@ -40,7 +41,7 @@
 |---|---|---|
 | A1 | 全部 BinData 的 `LocalizationStrings` 都是空对象（0 条） | 盘点输出每张表都有「LocalizationStrings=0 条」 |
 | A2 | 数据在 `RocoDataRows` 下、以**字符串** id 为键；当数组读会得到 0 条 | `PET_EGG_CONF` 首行 `"RocoDataRows": {` |
-| A3 | `tables/` 与 `BinData/` 同名文件**不同**：PETBASE 1065 vs 约 2000 条 | 盘点「条目数」对比 |
+| A3 | ⚠ **（10-26 更正）** `tables/` 与 `BinData/` 同名文件**内容完全相同**（12 个文件逐条比对 `content_equal=True`），只是精选镜像，缺 `PET_CONF`/`LEVEL_SKILL_CONF` | `tables/` 12 文件 vs `BinData/` 逐键比对；PETBASE 1065=1065 |
 | A4 | 属性编号三套不兼容 | 见 §0 第 2 条，样本：喵喵 `unit_type[3]`=草、圣水守护 `[5]`=水、迪莫 `[6]`=光 |
 | A5 | `TYPE_DICTIONARY` 的 `type_name` 大面积是空字符串，且名/图标错位 | id 3 `type_name:"地"`、`short_name:"冰系"`、`evo_bg_path:"evo_cao"` |
 | A6 | 同文件内**字段集不一致** | `PET_EGG_CONF` 有的记录有 `egg_base_glass_prob_array`/`voice_percent`，末条只有 `precious_egg_type` |
@@ -60,29 +61,33 @@
 | Q-C | 技能学习面做到哪一层？`level[]`（含等级）+ `machine_skill_group[]`（技能石）已够；另有 `blood_skill_*`（18 种血脉技能）与 `legendary_skill` | `sprite_move` 表结构与数据量 |
 | Q-D | `PET_CONF` 6708 条 → `base_id` 的映射，与 1065 只精灵是什么关系（实例 vs 种属？） | 是否需要这张表 |
 | Q-E | 图鉴编号：`PET_HANDBOOK` 只有 347 条，覆盖不了 1065 只；用 `PETBASE.pictorial_book_id` 还是 `petfree_sort`？ | 列表排序、编号搜索 |
+| Q-F | **（10-26 新增）** 蛋区间如何对齐到 sprite：`PET_EGG_CONF.pet_id` 同时有 3001001 段与 99000001 段；`pets.breeding.pet_id` 在 3288 上是 3029004。换算规则是什么？ | 蛋预测候选映射 |
+| Q-G | **（10-26 新增）** 技能 id 空间：`7020360`/`7180120` 与 `SKILL_CONF` 的 `200000` 段是什么关系？`move_pool`/`LEVEL_SKILL`/`PetSkillIndex` 能否直接 JOIN | `move` / `sprite_move` 建表 |
 
 ## 4. 导入映射草案（P3 定稿）
 
 | 目标表 | 主源 | 关键字段 |
 |---|---|---|
-| `sprite` | `pets/{id}.json` | `id`, `localized.zh.name`, `main_type.id`, `sub_type.id`, `base_*`×6, `is_leader_form`, `implemented`, ← `PETBASE_CONF.form`, `pictorial_book_id` |
-| `type` | `types.json` | `id`, `localized.zh`, `vulnerable_to`/`resistant_to` |
-| `family` | `PET_EVOLUTION_CONF` | 链 id + 形态后缀 |
-| `evolution` | `pets/*.json.evolution_tree.stages` | `from`/`to`, `depth` |
-| `move` | `SKILL_CONF` | id、中文名、类型、耗能、威力、分类 |
-| `sprite_move` | `LEVEL_SKILL_CONF` | `level[]`(level→升级)、`machine_skill_group[]`→技能石 |
-| `egg_sample` | 自建 | 手工录入，`weight_bin`/`size_bin` 为生成列 |
+| `sprite` | `pets/{id}.json` | `id`, `localized.zh.name`, `main_type.id`, `sub_type.id`, `base_*`×6, `is_leader_form`, `implemented`；← `PETBASE_CONF`：`form`（形态名）、`weight_*`/`height_*`（**成体**区间）、`pictorial_book_id` |
+| `type` | `types.json` | `id`, `localized.zh`；另补 `20/未知`（8 条非精灵占位） |
+| `family` | `pets.evolution_tree` 并查集 | 508 个家族；`PET_EVOLUTION_CONF` 只作校验（覆盖 663/1065） |
+| `evolution` | `pets/*.json` | `evolves_from_id`（470 边）+ `evolution_tree` 的 `evolution_conditions` |
+| `move` | `pets` 内嵌技能对象 | 530 个；`SKILL_CONF` 只做交叉校验，`moves.json` 不可用 |
+| `sprite_move` | `LEVEL_SKILL_CONF` + `pets` | `level[]`(level)、`machine_skill_group[]`(stone)、无 `LEVEL_SKILL` 的 223 只用 `move_pool`(pool) |
+| `egg_sample` | 自建 | 手工录入，`weight_bin`/`size_bin` 为生成列；只认 `hatched_sprite_id` |
 
 ## 5. 被推翻的旧结论
 
 | 旧结论 | 现状 |
 |---|---|
-| 以 BinData 为权威数据源 | ❌ 改为 `pets/*.json` 为主源，BinData 补中文形态名/图鉴号/蛋区间 |
+| 以 BinData 为权威数据源 | ❌ 改为 `pets/*.json` 为主源，BinData 补中文形态名/图鉴号/成体区间/学习等级 |
 | 属性存在 `PETBASE_CONF` | ❌ 属性在 `pets.main_type/sub_type`；`unit_type` 是另一套编号 |
-| BinData 共 676 个文件 | ❌ 实际 745 个 |
-| `PETBASE_CONF` 约 1015 条 | ❌ `tables` 版 1065、`BinData` 版约 2000，两者不等 |
-| 属性展示顺序需自建 `type_order.sql` | ⚠️ `types.json` 的 id 序（普通→草→火→水→光→地→冰→龙→电→毒→虫→武→翼→萌→幽→恶→机械→幻→首领）可直接作为展示序，**待与产品参照系核对**；若一致则省掉一个文件 |
-| 「6 个必答口径问题」 | ➕ 实际是 5 个新问题（Q-A…Q-E），与原六问有交集但更具体 |
+| BinData 共 676 个文件 | ❌ 实际 745 个 json（+18 个分类 md） |
+| `PETBASE_CONF` 约 1015 条 | ⚠ **（10-26 更正）** `tables/` 与 `BinData/` 都是 **1065** 条且逐条相同；旧文写的"BinData 约 2000"是错的 |
+| ⚠ **（10-26 新增）** `PET_EGG_CONF` 的 weight 是"精灵体重"、可作奖牌 2% 基数 | ❌ 它是**蛋重/蛋尺寸**；奖牌区间取 `PETBASE.weight_low/high`（成体） |
+| ⚠ **（10-26 新增）** `PET_EGG_CONF.pet_id` 与 sprite 一一对应 | ❌ `breeding.pet_id` 仅 46/298 名称一致；蛋预测只认 `egg_sample.hatched_sprite_id` |
+| 属性展示顺序需自建 `type_order.sql` | ⚠️ `types.json` 的 id 序（普通→草→火→水…）**不是**产品序（水、火、草、地、萌…），仍需自建 |
+| 「6 个必答口径问题」 | ➕ 实际是 7 个（Q-A…Q-G），已全部在 `docs/02-data-dictionary.md` 裁决 |
 
 ---
 

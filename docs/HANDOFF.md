@@ -1,7 +1,23 @@
-# 交接单（prep-done）
+# 交接单（prep-done → P3 已完成）
 
 > 本文件是「准备阶段」的终点与「开发阶段」的起点。新会话先读它，再读 `AGENTS.md` 和 `docs/00-facts.md`。
-> 生成时间：2026-10-25 · 上游 commit `4f685ac`
+> 生成时间：2026-10-25 · 上游 commit `4f685ac` · **2026-10-26 更新：P3 数据字典已交付，下一步 P4**
+
+---
+
+## 0. 现在处在哪（2026-10-26）
+
+| 词包 | 状态 | 产出 |
+|---|---|---|
+| P0–P2 | ✅ | 骨架、数据落地、盘点、事实底座 |
+| **P3 数据字典** | ✅ **本轮完成** | `docs/02-data-dictionary.md`（Q-A~Q-G 全裁、七表映射矩阵、取舍清单、P4 输入） |
+| P4 ER 与 DDL | ⬜ 下一步 | 需先拍 D-008 与字典 §4.2 的三个待定项 |
+| P5–P12 | ⬜ | — |
+
+**本轮推翻的两处旧结论**（详见 `docs/DECISIONS.md` D-009~D-014 与 `工程方案 v1.2` C1~C10）：
+
+1. 奖牌区间不是 `PET_EGG_CONF`（那是蛋重/蛋尺寸），而是 `PETBASE_CONF.weight_low/high`（成体）→ D-010。
+2. `tables/` 不是裁剪版，12 个文件与 `BinData/` 逐条相同；旧文"BinData 版约 2000 条"是错的 → `DECISIONS` D-009 / `00-facts` D18。
 
 ---
 
@@ -24,17 +40,20 @@
 1. **导入主源是 `pets/{id}.json` + `Pets.json`（1065 只），不是 BinData。**
    属性（`main_type`/`sub_type`，id 即 `types.json` 编号）、种族值、`evolution_tree`、`is_leader_form`、`move_pool`/`move_stones` 全在里面。
 2. **属性 id 有三套体系，混用必错。** `pets` 用 `types.json`（草2/火3/水4/光5/地6/冰7）；`PETBASE_CONF.unit_type` 用另一套（草3/火4/水5/光6/地8/冰9）；`TYPE_DICTIONARY` 已损坏不可用。
-3. **`tables/` 是裁剪版**（`PETBASE_CONF` 1065 条 vs BinData 约 2000 条），且缺 `PET_CONF`/`LEVEL_SKILL_CONF`，只作校验，不当数据源。
+3. ~~**`tables/` 是裁剪版**（`PETBASE_CONF` 1065 条 vs BinData 约 2000 条），且缺 `PET_CONF`/`LEVEL_SKILL_CONF`，只作校验，不当数据源。~~
+   **2026-10-26 更正：`tables/` 的 12 个文件与 `BinData/` 同名文件逐条相同，不是裁剪版；只是缺 `PET_CONF`/`LEVEL_SKILL_CONF` 两个文件。主源仍用 `pets`，BinData 全量目录。**
 
-## 3. 五个待裁决口径（P3 的第一件事）
+## 3. 口径问题（P3 已全部裁决，原文保留作历史）
 
-| # | 问题 | 卡住什么 |
-|---|---|---|
-| Q-A | 形态显示名拼接规则：`name` + `form` → `丢丢（火山附近的样子）`？有无例外 | 全站显示名、搜索 |
-| Q-B | 家族以 `PET_EVOLUTION_CONF`（309 条链）还是 `pets.evolution_tree` 为准 | `family` 表、五层排序聚合 |
-| Q-C | 技能学习面做到哪层：只做 `level` + `stone`，还是连 `blood_skill_*`（18 种血脉）与 `legendary_skill` 一起 | `sprite_move` 结构与数据量 |
-| Q-D | `PET_CONF` 6708 条与 1065 只精灵的关系（实例 vs 种属） | 是否需要该表 |
-| Q-E | 图鉴编号用哪个字段（`PET_HANDBOOK` 只有 347 条，覆盖不全） | 列表排序、编号搜索 |
+| # | 问题 | 卡住什么 | 结论（2026-10-26） |
+|---|---|---|---|
+| Q-A | 形态显示名拼接规则：`name` + `form` → `丢丢（火山附近的样子）`？有无例外 | 全站显示名、搜索 | `基础名（PETBASE.form）`；form 无括号、不含基础名；拼完 43 个重名显示名（140 条），不建唯一 |
+| Q-B | 家族以 `PET_EVOLUTION_CONF`（309 条链）还是 `pets.evolution_tree` 为准 | `family` 表、五层排序聚合 | 用 `evolution_tree` 并查集 → 508 个家族（D-011） |
+| Q-C | 技能学习面做到哪层：只做 `level` + `stone`，还是连 `blood_skill_*`（18 种血脉）与 `legendary_skill` 一起 | `sprite_move` 结构与数据量 | level+stone+pool；血脉（10044 条）与 legendary 本轮不入库（D-013） |
+| Q-D | `PET_CONF` 6708 条与 1065 只精灵的关系（实例 vs 种属） | 是否需要该表 | 怪物实例，798 个 `base_id`，不入库（D-009） |
+| Q-E | 图鉴编号用哪个字段（`PET_HANDBOOK` 只有 347 条，覆盖不全） | 列表排序、编号搜索 | `pictorial_book_id`，可空非唯一（D-012） |
+| Q-F | 蛋区间如何对齐到 sprite | 蛋预测候选映射 | 无可靠外键；只认 `egg_sample.hatched_sprite_id`（D-014） |
+| Q-G | 技能 id 空间 | `move`/`sprite_move` 建表 | 同一空间，530/530 命中 `SKILL_CONF`；`moves.json` 不可用 |
 
 ## 4. 已冻结的验收断言（不可漂移）
 
@@ -51,6 +70,8 @@
 
 选(火,NULL) 时期望返回 `A, B, D`：tier 全部降级，纯火在前。
 
+> **⚠ 2026-10-26：这行断言与工程方案 §4.4 的 tier 公式冲突**（公式推出 `B, A, D`）。冻结表不改，规则进 `DECISIONS.md` D-008 待拍板，P8 第一步必须先定这个。
+
 这条表要在 M3 用 6 条手造数据 + pytest 固化，`ORDER BY tier, grp, sort_order, sprite.id` 必须逐行对上。
 
 ## 5. 已知坑（别重复踩）
@@ -63,26 +84,26 @@
 | `Out-File` 编码 | PowerShell 5.1 下先设 `[Console]::OutputEncoding = [Text.Encoding]::UTF8`，否则 Python 的中文输出全部乱码且不报错 |
 | `Pets.json` 体量 | 3.9 MB，禁止打印原文；用 `tools/inspect_json.py` |
 | BinData 外包装 | 数据在 `RocoDataRows` 下、字符串键；当数组读会得 0 条 |
-| `tables/` 与 `BinData/` | 同名不同内容，别混用 |
+| ~~`tables/` 与 `BinData/` 同名不同内容~~ | **10-26 更正：同名文件内容完全相同，`tables/` 只是精选 12 个文件的镜像；主源仍用 `pets`** |
+| `PET_EGG_CONF` 的 weight | **蛋重（克），不是成体体重**；奖牌区间取 `PETBASE.weight_low/high` |
 
-## 6. 新会话开场（直接粘）
+## 6. 新会话开场（P4 用）
 
 ```
-先读 AGENTS.md、docs/HANDOFF.md、docs/00-facts.md、docs/01-data-inventory.md。
-本次任务：P3 数据字典。产出 docs/02-data-dictionary.md。
-先回答 HANDOFF 第 3 节的 Q-A ~ Q-E 五个口径问题，每个都要「结论 + 字段路径 + 样例值 + 验证命令」四件套。
-不确定的写「待验证」，不要猜。
+先读 AGENTS.md、docs/HANDOFF.md、docs/00-facts.md、docs/02-data-dictionary.md、docs/DECISIONS.md。
+本次任务：P4 ER 与 DDL。先出设计稿（不写文件），等我确认后再写 db/schema.sql。
+先把 DECISIONS.md 的 D-008 与字典 §4.2 的三个待定项列出来，等我拍板。
 ```
 
-## 7. 下一步路线（供参考）
+## 7. 下一步路线
 
-| 词包 | 产出 | 依赖 |
-|---|---|---|
-| P3 | `docs/02-data-dictionary.md` | 本文件 §3 |
-| P4 | `db/schema.sql` + `docs/03-ER.md` | P3 |
-| P5 | `docs/04-normalization.md` | P4 |
-| P6 | 导入管线 + `dbcheck.py` | P4 |
-| P7 | FastAPI 骨架 + `docs/05-api.md` | P4 |
-| P8–P10 | 三个核心查询 | P6/P7 |
-| P11 | 前端四页 | P7 |
-| P12 | 验收与答辩 | 全部 |
+| 词包 | 产出 | 依赖 | 状态 |
+|---|---|---|---|
+| P3 | `docs/02-data-dictionary.md` | 本文件 §3 | ✅ 2026-10-26 |
+| P4 | `db/schema.sql` + `docs/03-ER.md` | P3 + D-008/三个待定项 | ⬜ 下一步 |
+| P5 | `docs/04-normalization.md` | P4 | ⬜ |
+| P6 | 导入管线 + `dbcheck.py` | P4 | ⬜ |
+| P7 | FastAPI 骨架 + `docs/05-api.md` | P4 | ⬜ |
+| P8–P10 | 三个核心查询 | P6/P7 | ⬜ |
+| P11 | 前端四页 | P7 | ⬜ |
+| P12 | 验收与答辩 | 全部 | ⬜ |

@@ -61,3 +61,60 @@
 - **放弃**：按属性名字典序 / 按 id 升序——两者都与参考产品展示顺序不符，且无法解释。
 - **影响**：`sprite` 分层排序的第三排序键直接取 `type.sort_order`；改顺序只改这一个文件。
 - 2026-10-25 · 生效
+
+## D-008 单选（只选 1 个属性）时的分层口径 —— ⏳ 待拍板
+
+- **结论**：**未定**。两种都自洽，输出不同，必须你选一个，P8 才能开工。
+- **冲突**：`HANDOFF §4` 冻结断言是 `选(火,NULL) → A, B, D`（双属性的火草排最前）；但工程方案 §4.4 的 tier 定义（`hit=2→tier1`）在单选时推导出 `B, A, D`（纯火 hit=1 且无多余 → tier2；火草 hit=1 且多草 → tier3）。
+- **方案 A（改口径，保冻结表）**：tier1 = "选中属性全中"（不论是否有多余属性）；组内先按"是否双属性"排（双属性在前），再按 `type.sort_order`。单选输出 `A, B, D`。
+- **方案 B（保公式，改冻结表）**：沿用 `hit=2→tier1 / hit=1 且无多余→tier2 / hit=1 且多→tier3`。单选输出 `B, A, D`，需你明确同意修改冻结断言。
+- **影响**：P8 的第一步、`docs/06-test-plan.md` 的断言、前端分组标题。
+- 2026-10-26 · 待拍板（拍板后改状态并写理由）
+
+## D-009 精灵主源改为 `pets/{id}.json`，BinData 只补四类字段
+
+- **结论**：`sprite` 从 `pets/*.json` 导入；BinData 只取 `PETBASE_CONF.form`（形态名）、`PETBASE_CONF.weight_*/height_*`（成体区间）、`pictorial_book_id`（图鉴号）、`LEVEL_SKILL_CONF`（学习等级）。`PET_CONF`/`PET_EVOLUTION_CONF`/`PET_HANDBOOK`/`moves.json` 均不作主源。
+- **理由**：实测 `pets` 含属性、6 项种族值、进化树、内嵌完整技能对象、`implemented`；`PET_CONF` 只有 5 个字段（6708 行 / 798 个 `base_id`）；`moves.json` 与 `SKILL_CONF` id 空间零交集。
+- **放弃**：以 `PET_CONF` 为精灵主表（字段不够、实例与种属混淆）。
+- **影响**：T0.1/T2.1 的源清单；工程方案 v1.2 §3。
+- 2026-10-26 · 生效
+
+## D-010 奖牌区间取 `PETBASE_CONF` 成体体重（推翻 v1.1 的 `PET_EGG_CONF`）
+
+- **结论**：`v_medal_threshold` 的分母 = `sprite.body_weight_min/max`，来源 `PETBASE_CONF.weight_low/high ÷ 1000`；`PET_EGG_CONF` 只表示蛋重/蛋尺寸。
+- **理由**：实测喵喵蛋 1267–1840 g / 23–31 cm，成体 3620–4600 g / 53–75 cm；`MEDAL_CONF` 1001 的定义是"本种群内体型最大的精灵"，分母必须是成体体型。用蛋重判成体体型，量纲对、语义错。
+- **放弃**：`PET_INFO_CONF.weight_percent`（是百分比参数，不是区间）；用蛋样本反推（300–500 条估不出 2% 分位）。
+- **影响**：工程方案 v1.2 C1；T3.4 的算例；蛋预测返回的 `medal` 字段。
+- 2026-10-26 · 生效
+
+## D-011 家族用 `pets.evolution_tree` 并查集（508 个）
+
+- **结论**：家族 = `evolution_tree.stages[].monsters[].id` 的连通分量，508 个（297 个单成员，最大 19）；`family.root_sprite_id` = 分量内最小 `sprite.id`。
+- **理由**：`PET_EVOLUTION_CONF` 309 条链只覆盖 663/1065，且形态并链口径与 `pets` 不一致（丢丢：树 6 成员 vs 链 3 成员；圣水守护不在任何链里）。
+- **放弃**：用 `species_id` 当家族（同一进化链上每级 `species_id` 不同：喵喵 2 / 喵呜 3 / 魔力猫 4）。
+- **影响**：`family` 表、五层排序的家族聚合、P6 导入顺序。
+- 2026-10-26 · 生效
+
+## D-012 图鉴号用 `pictorial_book_id`，可空且非唯一
+
+- **结论**：`sprite.handbook_no ← PETBASE_CONF.pictorial_book_id`（554/1065 非空，去重 375）；不建 `PET_HANDBOOK` 表；排序 `ORDER BY (handbook_no IS NULL), handbook_no, sprite.id`。
+- **理由**：`PET_HANDBOOK` 347 条只覆盖 505 只，且其 `id` 与 `pictorial_book_id` 不同空间；`petfree_sort` 只有 9 个取值，是排序桶。
+- **放弃**：用 `PET_HANDBOOK.id` 当编号（覆盖不足、空间不同）。
+- **影响**：列表排序、编号搜索、P9 详情页。
+- 2026-10-26 · 生效
+
+## D-013 学习面增加 `pool` 口径（有技能池、无学习等级）
+
+- **结论**：`sprite_move.learn_method ∈ ('level','stone','pool')`；223 只精灵（其中已实装 60 只）有 `move_pool` 但无 `LEVEL_SKILL`，记为 `pool`、`learn_level=NULL`；CHECK 改双向。
+- **理由**：`level[]` 8211 条 ⊆ `move_pool`、`machine[]` 9035 条 ⊆ `move_stones`，说明技能池是超集；整只缺 `LEVEL_SKILL` 是源数据缺口，不是"不可学"。
+- **放弃**：丢掉这 223 只的学习面（会丢 2866 行真实可学技能）；把 `learn_level` 填 0（脏数据）。
+- **影响**：`sprite_move` 主键三列、CHECK、P9 详情页"等级未知"展示。
+- 2026-10-26 · 生效
+
+## D-014 蛋区间不建外键，候选只认 `egg_sample.hatched_sprite_id`
+
+- **结论**：`PET_EGG_CONF` 不入库（或仅作参考展示），`egg_sample` 不做 `pet_egg_id` 外键。
+- **理由**：`breeding.pet_id` 298 条命中但 252 条蛋名与精灵名不符（水蓝蓝 → 迪莫（光系血脉））；`//1000` 仅 187/298 成立；按名匹配只覆盖 167/1065 只精灵。
+- **放弃**：按名字模糊匹配建映射（精灵名本身 136 组重名）。
+- **影响**：`egg_sample` 结构、P10 蛋预测的候选来源、工程方案 v1.2 C3。
+- 2026-10-26 · 生效

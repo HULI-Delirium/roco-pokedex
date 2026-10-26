@@ -4,8 +4,8 @@
 > 二手转述（从文档读到的、别人告诉你的）一律标「待验证」并附验证命令。
 > 写「不确定」比写错强一百倍：一条错误的字段名，会让后面整条导入链返工。
 >
-> 核实环境：Windows x64，2026-10-25。更新时必须同步改日期。
-> 上游数据：commit `4f685ac`，`public/data` 下 `BinData`(745) / `pets`(1065) / `tables`(12)。
+> 核实环境：Windows x64，2026-10-25；**2026-10-26 用 `tools/probe_p3.py` 复核了数据侧全部数字（见 §3 的 D17–D30）**。
+> 上游数据：commit `4f685ac`，`public/data` 下 `BinData`(745 json + 18 md) / `pets`(1065) / `tables`(12)。
 
 ---
 
@@ -65,24 +65,43 @@ Start-Service MySQL84
 | D6 | `PET_EGG_CONF` 同名多条：「春团」有 **14** 条 | 全文匹配 |
 | D7 | `types.json` 19 条，`name` 英文 + `localized.zh` 中文，另带 `vulnerable_to`/`resistant_to` | 全文读取 |
 | D8 | `types.json` 第 19 条是 `Leader / 首领`，克制数组为空——**是图鉴分类，不是元素属性** | 同上 + `PETBASE_CONF` 中 76 条 `form:"首领形态"` 且属性不变 |
-| D9 | `PETBASE_CONF.form` 承载形态中文名（`火山附近的样子`/`首领形态`）；`pets/*.json.form` 恒为 `"default"` | `PETBASE` id 3288 / 4005；`pets/3288.json` |
+| D9 | `PETBASE_CONF.form` 承载形态中文名（`火山附近的样子`/`首领形态`）；`pets/*.json.form` **不可当形态名**（533 条是 `"default"`，其余是基础名，如 3001=`喵喵`）——10-26 更正原文"恒为 default" | `PETBASE` id 3288 / 4005；`pets/3288.json`；`tools/probe_p3.py QA` |
 | D10 | `pets/{id}.json` 含 `main_type`/`sub_type`（id 即 `types.json` 编号）、`base_*`×6 种族值、`is_leader_form`、`leader_potential`、`evolution_tree`、`move_pool`、`move_stones`、`implemented` | `pets/3288.json` |
 | D11 | `PETBASE_CONF.unit_type` 用**另一套**属性编号：草=3、火=4、水=5、光=6、地=8、冰=9（7 未锚定） | 喵喵`[3]`=草、丢丢草地`[3]`、丢丢火山`[3,4]`、丢丢沙地`[3,8]`、丢丢雪山`[3,9]`、圣水守护`[5]`=水、迪莫`[6]`=光 |
 | D12 | `TYPE_DICTIONARY` 22 条，`type_name` 大面积空串，名/图标/短名互相错位，**不可作映射源** | id 3：`type_name:"地"`、`short_name:"冰系"`、`evo_bg_path:"evo_cao"` |
 | D13 | `PetSkillIndex.json` 是 `{entries:[{pet_id, move_pool_ids, move_stone_ids}], skills:[{id,name,move_category,type_label}]}`，**不含学习等级** | 字段路径输出 |
 | D14 | 规模：`PET_CONF` 6708、`LEVEL_SKILL_CONF` 884、`SKILL_CONF` 1510、`PET_EVOLUTION_CONF` 309、`PET_HANDBOOK` 347、`PET_INFO_CONF` 1440、`PET_BLOOD_CONF` 24 | 盘点「条目数」 |
-| D15 | `tables/` 与 `BinData/` 同名文件**不等价**（`tables/PETBASE_CONF` 1065 条 vs `BinData` 约 2000 条），且 `tables` 缺 `PET_CONF`、`LEVEL_SKILL_CONF` | 条目数对比 |
+| D15 | ❌ **已推翻（10-26，见 D18）** 旧结论："`tables/` 与 `BinData/` 同名文件不等价（约 2000 条）"。实测两者逐条相同 | 条目数对比 |
 | D16 | `LEVEL_SKILL_CONF` 含 `level[]`（`level_point`→技能 id）、`machine_skill_group[]`（技能石 id+名）、`blood_skill_*`（18 种血脉技能）、`legendary_skill` | 字段路径输出 |
+
+### 3.1 2026-10-26 复核（P3，证据 = `py -3.12 -X utf8 tools/probe_p3.py`）
+
+| # | 事实 | 证据（脚本小节） |
+|---|---|---|
+| D17 | **精灵主源是 `pets/{id}.json`**：属性、6 项种族值、进化树、`move_pool`/`move_stones`（内嵌完整技能对象：名称/描述/属性/分类/耗能/威力）、`breeding`、`implemented` 全在其中；`Pets.json` 1065 条是它的字段子集 | `C` |
+| D18 | **`tables/` 不是裁剪版**：12 个文件与 `BinData/` 同名文件内容完全相同（`content_equal=True`；PETBASE 1065、PET_EGG 1623、SKILL 1510…），只是精选镜像，缺 `PET_CONF`/`LEVEL_SKILL_CONF`。**推翻 D15 的半句** | `QT` |
+| D19 | **`PETBASE_CONF.weight_low/high`（克）是成体体重区间**：喵喵 3620–4600 g / 53–75 cm；**`PET_EGG_CONF` 的 1267–1840 g / 23–31 cm 是蛋重/蛋尺寸**。奖牌阈值的分母必须取 `PETBASE` | `QF`（蛋重 vs 成体体重三行对照） |
+| D20 | **`PET_EGG_CONF` 与 sprite 无可靠外键**：`pets.breeding.pet_id` 命中 298/1623，但只有 46/298 的蛋名与精灵名一致；`pet_id//1000 == sprite.id` 仅 187/298；按名匹配 808/1623 行、覆盖 167/1065 只精灵 | `QF` |
+| D21 | `LEVEL_SKILL_CONF` 884 条（820 命中 sprite）；`level[]` 8211 条 ⊆ `move_pool`（530）、`machine_skill_group[]` 9035 条 ⊆ `move_stones`（402）；**223 只有 `move_pool` 无 `LEVEL_SKILL`**（其中已实装 60） | `QC` |
+| D22 | 技能 id 同一空间：`pets` 内嵌技能 530 个，**530/530 命中 `SKILL_CONF`**；`SKILL_CONF` 1510 = `2xxxxx` 383 + `7xxxxxx` 1127；`moves.json` 475 条、id 1–3643，与 `SKILL_CONF` **交集 0**，不可用 | `QG` |
+| D23 | `PET_CONF` 6708 行 → **798 个 `base_id`**（2 行缺 `base_id`），全部 ⊆ `PETBASE`；`PETBASE` 有 267 个 id 未被引用。它是怪物实例清单，不是精灵详情 | `QD` |
+| D24 | 图鉴号：`pictorial_book_id` 非空 554/1065、去重仅 375（同族形态共用，11 号 13 条）；`petfree_sort` 非空 821 但只有 9 个取值（排序桶）；`PET_HANDBOOK` 347 条覆盖 505 只 | `QE` |
+| D25 | 家族：`pets.evolution_tree` 并查集 **508 个家族**（297 个单成员，最大 19）；`PET_EVOLUTION_CONF` 309 条链只覆盖 663/1065，形态并链口径与 `pets` 不一致 | `QB` |
+| D26 | `implemented=False` **452** 只（含随机精灵/礼盒/木桶等非精灵占位），其中 8 条 `main_type.id=20`（`Unknown/未知`）；`sub_type` 非空 432；`is_leader_form=True` 165 | `QH` |
+| D27 | 技能分类只有 4 个值：`Physical Attack`(185)/`Magic Attack`(139)/`Status`(158)/`Defense`(48)；`power` 空 211 条（变化/防御类）；描述最长 68 字 | QI 小节 |
+| D28 | 进化边取 `evolves_from_id` 470 条（全部能在 sprite 找到），其中 127 条无进化条件文本 | QI 小节 |
+| D29 | 赛季：`SEASON_CONF` 2 条（S1/S2）；`SEASON_TIPS_NEW_PET_CONF` 1 条、`new_pet` 仅 8 个 id → **"按实装赛季筛选"不可做** | `QH` |
+| D30 | `ATTRIBUTE_CONF` 86 条的字段是 `attribute/attribute_name/attribute_icon/attr_ui_type`，值是"生命/攻击…"（数值属性），**不是元素属性**，也没有 `id` 字段 | QI 小节 |
 
 ## 4. 待验证（勿采信，附验证方法）
 
-| # | 待验证 | 验证方法 |
-|---|---|---|
-| V1 | `height_low/high` 单位与语义：是 cm 且指「蛋尺寸」而非精灵身高 | 取 3–5 条交叉比对（治愈兔 25–34 等），并与 `PET_INFO_CONF.height_percent` 对照 |
-| V2 | 技能 id 两套：`PetSkillIndex.skills[].id` 形如 `7180120`，`SKILL_CONF` 主键形如 `200000`，能否直连 | 取 1 个 id 在 `SKILL_CONF`、`moves.json` 两侧同时查找，贴结果 |
-| V3 | `unit_type` 中 7、10–20 的取值（目前只锚定 3/4/5/6/8/9） | 再取 5 只属性已知的精灵反推，直到 20 个 id 全锚定 |
-| V4 | `PET_CONF` 6708 条 → `base_id` 与 1065 只精灵的关系（实例 id？） | 统计 `base_id` 去重数，与 `pets` 数量对比 |
-| V5 | `types.json` 的 id 序是否等于游戏内属性展示序 | 与产品界面截图逐项对照 |
+| # | 待验证 | 验证方法 | 状态（2026-10-26） |
+|---|---|---|---|
+| V1 | `height_low/high` 单位与语义：是 cm 且指「蛋尺寸」而非精灵身高 | 取 3–5 条交叉比对（治愈兔 25–34 等），并与 `PET_INFO_CONF.height_percent` 对照 | ✅ 已裁：cm，且是蛋尺寸；成体身高在 `PETBASE.height_*`（D19） |
+| V2 | 技能 id 两套：`PetSkillIndex.skills[].id` 形如 `7180120`，`SKILL_CONF` 主键形如 `200000`，能否直连 | 取 1 个 id 在 `SKILL_CONF`、`moves.json` 两侧同时查找，贴结果 | ✅ 已裁：同一空间，530/530 命中 `SKILL_CONF`；`moves.json` 才是另一套（D22） |
+| V3 | `unit_type` 中 7、10–20 的取值（目前只锚定 3/4/5/6/8/9） | 再取 5 只属性已知的精灵反推，直到 20 个 id 全锚定 | ⬜ 不影响本轮（主源用 `types.json` 编号，不用 `unit_type`） |
+| V4 | `PET_CONF` 6708 条 → `base_id` 与 1065 只精灵的关系（实例 id？） | 统计 `base_id` 去重数，与 `pets` 数量对比 | ✅ 已裁：798 个 `base_id`，怪物实例，不入库（D23） |
+| V5 | `types.json` 的 id 序是否等于游戏内属性展示序 | 与产品界面截图逐项对照 | ⬜ 待你给一张属性按钮截图（D-007 的 sort_order 仍按自建顺序） |
 
 ## 5. 冲突处理
 
