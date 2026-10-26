@@ -20,20 +20,25 @@ py -3.12 -X utf8 tools/probe_p3.py --list   # 小节列表
 
 ## 一、七个口径的裁决（Q-A ~ Q-G）
 
-### Q-A 形态显示名：`基础名 + （形态名）`，形态名来自 `PETBASE_CONF.form`
+### Q-A 形态显示名：`基础名（形态名）`，`首领形态` 只当标签
 
-- **结论**：`display_name = base_name`（`pets.localized.zh.name`）；若 `PETBASE_CONF.form` 非空且不等于 `default`，拼成 `base_name（form）`。源数据里 **形态名本身不带括号、也不等于基础名**，所以"含括号"分支不存在，不需要拆括号。
+- **结论（2026-10-26 按 BWIKI 格式定稿）**：`display_name` 分三档——
+  1. `PETBASE_CONF.form` 为空（或 `default`）→ 只用 `base_name`；
+  2. `form = '首领形态'` → **也只取 `base_name`**（"首领形态"是分类标签，名里不带；76 条）；
+  3. 其他地域形态 → `base_name（form）`。
+  "首领"用 `is_leader_form` 出徽章，不写进名字。
 - **字段路径**：`pets/{id}.json → localized.zh.name`；`BinData/PETBASE_CONF.json → RocoDataRows[id].form`
-- **样例**：`3001` → `喵喵`（form 为空）→ `喵喵`；`3288` → `丢丢` + `火山附近的样子` → `丢丢（火山附近的样子）`；`4005` → `圣水守护` + `首领形态` → `圣水守护（首领形态）`
+- **样例**：`3001` → `喵喵`；`3288` → `丢丢（火山附近的样子）`；`4005` → `圣水守护`（form=首领形态，不拼）；`10000` → `随机精灵`
 - **分布**：`pets.form` 为 `"default"` 的有 533/1065（这个字段不是形态名，只是占位）；`PETBASE.form` 非空 **244/1065**，去重 **78** 个值（`首领形态` 76 次、`本来的样子` 13、`悲鸣的样子` 9…）
-- **副作用（必须接受）**：拼名后 **43 个显示名重复、涉及 140 条**（`随机精灵` 23 条、`棋契陛下` 8 条、`钻石蜗` 6 条…）。基础名本身就有 136 个重复值。**显示名不建唯一约束**，搜索按模糊匹配。
-- **外部校准（BWIKI，2026-10-26）**：wiki 卡片是「名字 + 形态标签」，例如 `圣光迪莫` + `首领形态`——说明 `form='首领形态'` 是**分类标签、不是名字后缀**（我们 76 条这类记录的 `base_name` 已是全名）。建议这 76 条 `display_name` **不拼后缀**，用 `is_leader_form` 出"首领"徽章；其余地域形态（`火山附近的样子` 等）仍拼 `基础名（form）`。⚠ 待你确认这一条。
+- **副作用（必须接受）**：按上述规则拼名后 **62 个显示名重复、涉及 189 条**（`随机精灵` 23 条、`棋契陛下` 9 条、`鸭吉吉国王` 7 条…）；基础名本身有 136 个重复值、英文名 69 个。**显示名不建唯一约束**，搜索按模糊匹配；最长显示名 20 字。
 - **复现**：`py -3.12 -X utf8 tools/probe_p3.py QA`
 
 ```
 PETBASE.form 非空: 244/1065 ; 去重=78
-拼名 1065 条 ; 重名显示名=43 个 / 涉及=140 条
+拼名规则: 空/首领形态→不拼，其余→基础名（form）
+拼名 1065 条 ; 重名显示名=62 个 / 涉及=189 条
 含括号的 form: 0 ; form==基础名: 0 ; form=="首领形态": 76
+最长显示名=20 字
 ```
 
 ### Q-B 家族：用 `pets.evolution_tree` 并查集，508 个家族；`PET_EVOLUTION_CONF` 只作校验
@@ -163,7 +168,7 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 | `name` | VARCHAR(64) | N | `pets/{id}.json` | `name` | 直取（英文 slug） | 69 个重复，不建唯一 |
 | `base_name` | VARCHAR(64) | N | `pets/{id}.json` | `localized.zh.name` | 直取 | 136 个重复值 |
 | `form_name` | VARCHAR(64) | Y | `PETBASE_CONF` | `form` | `NULLIF(TRIM(form),'')`；`'default'` → NULL | 244 非空 |
-| `display_name` | VARCHAR(128) | N | 派生 | `base_name` + `（form_name）` | form 为 NULL 时只取 `base_name` | 重名 43 个 |
+| `display_name` | VARCHAR(64) | N | 派生 | `base_name` + `（form_name）`；`form_name IS NULL` 或 `= '首领形态'` 时只取 `base_name` | 重名 62 个 / 189 条；最长 20 字 |
 | `family_id` | INT UNSIGNED | N | 派生（`evolution_tree` 并查集） | — | 见 `family` | 508 个家族 |
 | `attr1_id` | TINYINT UNSIGNED | N | `pets/{id}.json` | `main_type.id` | 直取（`types.json` 空间） | 1–20，见待定 1 |
 | `attr2_id` | TINYINT UNSIGNED | Y | `pets/{id}.json` | `sub_type.id` | `null` → NULL | 432 非空 |

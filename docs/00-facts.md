@@ -109,7 +109,7 @@ Start-Service MySQL84
 | V2 | 技能 id 两套：`PetSkillIndex.skills[].id` 形如 `7180120`，`SKILL_CONF` 主键形如 `200000`，能否直连 | 取 1 个 id 在 `SKILL_CONF`、`moves.json` 两侧同时查找，贴结果 | ✅ 已裁：同一空间，530/530 命中 `SKILL_CONF`；`moves.json` 才是另一套（D22） |
 | V3 | `unit_type` 中 7、10–20 的取值（目前只锚定 3/4/5/6/8/9） | 再取 5 只属性已知的精灵反推，直到 20 个 id 全锚定 | ⬜ 不影响本轮（主源用 `types.json` 编号，不用 `unit_type`） |
 | V4 | `PET_CONF` 6708 条 → `base_id` 与 1065 只精灵的关系（实例 id？） | 统计 `base_id` 去重数，与 `pets` 数量对比 | ✅ 已裁：798 个 `base_id`，怪物实例，不入库（D23） |
-| V5 | `types.json` 的 id 序是否等于游戏内属性展示序 | 与产品界面截图逐项对照 | ⬜ 待你给一张属性按钮截图（D-007 的 sort_order 仍按自建顺序） |
+| V5 | `types.json` 的 id 序是否等于游戏内属性展示序 | 与产品界面截图逐项对照 | ✅ 已关闭：用户 2026-10-26 确认"顺序不重要，只要固定"，D-007 自建顺序即准 |
 
 ## 5. 冲突处理
 

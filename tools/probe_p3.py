@@ -103,10 +103,13 @@ def section_qa() -> None:
     for pid in P:
         base = zh_name(pid)
         f = str((pb().get(pid) or {}).get('form') or '').strip()
-        disp[pid] = '%s（%s）' % (base, f) if f else base
+        # 2026-10-26 拍板：form 为空或"首领形态"时不拼后缀（首领形态是标签）
+        disp[pid] = '%s（%s）' % (base, f) if f and f != '首领形态' else base
     dup = Counter(disp.values())
+    print('拼名规则: 空/首领形态→不拼，其余→基础名（form）')
     print('拼名 1065 条 ; 重名显示名=%d 个 / 涉及=%d 条' % (sum(1 for v in dup.values() if v > 1), sum(v for v in dup.values() if v > 1)))
     print('重名 top5:', [(k, v) for k, v in dup.most_common(5) if v > 1])
+    print('最长显示名=%d 字' % max(len(v) for v in disp.values()))
     print('含括号的 form: %d ; form==基础名: %d ; form=="首领形态": %d' % (
         sum(1 for f in forms if '（' in f or '(' in f), sum(1 for pid in P if str((pb().get(pid) or {}).get('form') or '') == zh_name(pid)),
         forms.count('首领形态')))
