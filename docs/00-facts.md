@@ -93,6 +93,14 @@ Start-Service MySQL84
 | D29 | 赛季：`SEASON_CONF` 2 条（S1/S2）；`SEASON_TIPS_NEW_PET_CONF` 1 条、`new_pet` 仅 8 个 id → **"按实装赛季筛选"不可做** | `QH` |
 | D30 | `ATTRIBUTE_CONF` 86 条的字段是 `attribute/attribute_name/attribute_icon/attr_ui_type`，值是"生命/攻击…"（数值属性），**不是元素属性**，也没有 `id` 字段 | QI 小节 |
 
+### 3.2 外部交叉验证（BWIKI，2026-10-26，非本地数据）
+
+| # | 事实 | 证据 |
+|---|---|---|
+| D31 | BWIKI 精灵图鉴编号 001–010 与 `PETBASE.pictorial_book_id` **逐条一致**（迪莫1/喵喵2/喵呜3/魔力猫4/火花5/焰火6/火神7/水蓝蓝8/波波拉9/水灵10）；首领形态与本体共用编号 | `https://wiki.biligame.com/nrc/精灵图鉴`（页面更新 2026-09-09，收录 633 种形态） |
+| D32 | BWIKI 的卡片结构是「名字 + 形态标签」（`圣光迪莫` + `首领形态`），`form='首领形态'` 是分类标签而非名字后缀 | 同上 |
+| D33 | ⚠ 计数差：wiki 收录 **633** 种形态，本地 `implemented=True` **613** 只，差 20。可能上游快照（commit `4f685ac`）旧于 wiki，或 `implemented` 标志滞后 | 同上；P12 对账时按编号集合比对 |
+
 ## 4. 待验证（勿采信，附验证方法）
 
 | # | 待验证 | 验证方法 | 状态（2026-10-26） |

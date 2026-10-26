@@ -443,7 +443,7 @@ L3 返回 {"level":3,"n":0,"candidates":[]}，附最近 3 个非空分箱的 n�
 
 | # | 位置 | 问题 | 状态（2026-10-26） |
 |---|---|---|---|
-| 1 | `HANDOFF §4` | 单选断言 `A,B,D` 与 tier 定义推出的 `B,A,D` 矛盾 | ⏳ 未决 → `DECISIONS` D-008，P8 第一步拍板 |
+| 1 | `HANDOFF §4` | 单选断言 `A,B,D` 与 tier 定义推出的 `B,A,D` 矛盾 | ✅ 2026-10-26 拍板 A（保 `A,B,D`），实现特例与验证方式见 `DECISIONS` D-008 |
 | 2 | `README.md` L25 | 仍写「数据尚未拉取」 | ✅ 已改 |
 | 3 | `01-data-inventory.md §3` | 只有 Q-A~Q-E，缺蛋区间对齐（Q-F）与技能 id 空间（Q-G） | ✅ 已补，并在 `02-data-dictionary.md` 全裁 |
 | 4 | `data/selected/` | 空，D-006 未落地 | ✅ 已落地（9 文件 + sha256） |
