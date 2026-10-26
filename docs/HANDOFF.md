@@ -11,8 +11,10 @@
 |---|---|---|
 | P0–P2 | ✅ | 骨架、数据落地、盘点、事实底座 |
 | **P3 数据字典** | ✅ **本轮完成** | `docs/02-data-dictionary.md`（Q-A~Q-G 全裁、七表映射矩阵、取舍清单、P4 输入） |
-| P4 ER 与 DDL | ⬜ **下一步（可开工）** | D-008 已拍板 A、字典 §4.2 三个待定项均按 A，无阻塞 |
-| P5–P12 | ⬜ | — |
+| P4 ER 与 DDL | ✅ **2026-10-26 完成** | `db/schema.sql` + `db/seed/type_order.sql` + `db/verify.sql` + `docs/03-ER.md`；`roco_test` 空库连跑两次零报错，10 条 CHECK、2 个视图、2 个生成列实测通过 |
+| P5 范式分析 | ⬜ 下一步 | `docs/04-normalization.md` |
+| P6 导入管线 | ⬜ | `tools/import_all.py`，导入后重跑 `db/verify.sql` |
+| P7–P12 | ⬜ | — |
 
 **本轮推翻的两处旧结论**（详见 `docs/DECISIONS.md` D-009~D-014 与 `工程方案 v1.2` C1~C10）：
 

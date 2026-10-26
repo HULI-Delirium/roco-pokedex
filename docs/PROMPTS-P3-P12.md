@@ -15,8 +15,8 @@
 | E3 | MySQL | `C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe` 存在 | ✅（服务状态仍需命令确认） |
 | E4 | Python | `C:\Users\BULI\AppData\Local\Programs\Python\Python312\python.exe` 存在 | ✅ |
 | E5 | Node | `C:\Program Files\nodejs\node.exe` 存在 | ✅ |
-| E6 | `.env` | **只有 `.env.example`，没有 `.env`** | ❌ P7 之前必须建，否则 `config.py` 按 D-004 会启动失败 |
-| E7 | `db/schema.sql`、`db/verify.sql` | 全盘无 `.sql` 文件 | ✅ 符合预期（M1 还没开始） |
+| E6 | `.env` | ✅ 2026-10-26 已建（含真实密码，已被 .gitignore 忽略） | ✅ |
+| E7 | `db/schema.sql`、`db/verify.sql` | ✅ 2026-10-26 已落地，`roco_test` 空库连跑两次零报错 | ✅ |
 | E8 | `data/selected/` | ✅ **2026-10-26 已落地**：9 个文件 / 11.5 MB + `docs/selected-sha256.csv`（D-006） | ✅ |
 | E9 | DSH 命令执行 | ✅ **2026-10-26 实测恢复正常**（`pwsh` 可执行，Python/MySQL 调用正常）；2026-10-25 的 `0xC0000142` 已消失 | ✅ |
 
@@ -447,7 +447,7 @@ L3 返回 {"level":3,"n":0,"candidates":[]}，附最近 3 个非空分箱的 n�
 | 2 | `README.md` L25 | 仍写「数据尚未拉取」 | ✅ 已改 |
 | 3 | `01-data-inventory.md §3` | 只有 Q-A~Q-E，缺蛋区间对齐（Q-F）与技能 id 空间（Q-G） | ✅ 已补，并在 `02-data-dictionary.md` 全裁 |
 | 4 | `data/selected/` | 空，D-006 未落地 | ✅ 已落地（9 文件 + sha256） |
-| 5 | `.env` | 不存在 | ❌ 待你建（0.2 第 1 步） |
+| 5 | `.env` | 不存在 | ✅ 已建（本地，未提交） |
 | 6 | `SKILL_CONF` | 7020360/7180120 均在表内（另有 2xxxxx 段） | ✅ 已裁：同一空间，530/530 命中；`moves.json` 才是另一套 |
 | 7 | `工程方案 §3` | **`PET_EGG_CONF` 被当成成体体重喂给奖牌视图** | ✅ 已改：v1.2 C1，改用 `PETBASE_CONF.weight_low/high` |
 
