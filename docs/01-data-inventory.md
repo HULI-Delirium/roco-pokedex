@@ -35,6 +35,25 @@
 | `BinData/PET_INFO_CONF` | 1440 | `id` | 闪光率、身高百分比 |
 | `BinData/TYPE_DICTIONARY` | 22 | `id` | 克制矩阵（名字字段损坏） |
 
+### 1.1 数据快照（D-006，2026-10-26 落地）
+
+`data/selected/` 已放实际用到的 **9 个文件**（11.5 MB），抓取日期 2026-10-26，上游 commit `4f685ac`；
+sha256 清单见 `docs/selected-sha256.csv`。导入与答辩统一用这份快照，不再直接读 `data/upstream/`。
+
+| 文件 | 字节 | 用途 |
+|---|---|---|
+| `PETBASE_CONF.json` | 4,975,106 | 形态名、成体体重/身高、图鉴号 |
+| `PET_EGG_CONF.json` | 730,832 | 蛋重/蛋尺寸（参考） |
+| `PET_EVOLUTION_CONF.json` | 231,476 | 进化链（仅校验） |
+| `PET_HANDBOOK.json` | 465,564 | 图鉴描述（可选） |
+| `SKILL_CONF.json` | 1,704,743 | 技能交叉校验 |
+| `LEVEL_SKILL_CONF.json` | 2,477,083 | 技能学习等级、技能石 |
+| `PET_INFO_CONF.json` | 646,023 | 闪光率等（可选） |
+| `PET_CONF.json` | 841,314 | 怪物实例（不入库） |
+| `types.json` | 4,013 | 属性表 |
+
+> `pets/*.json`（1065 份）是主源，但不进 `selected/`：它由 `data/upstream/` 提供，P6 导入时按 `pets/*.json` 全量遍历；如需完全离线，P12 前再补一份 `pets/` 打包。
+
 ## 2. 结构异常（每条可复现）
 
 | # | 异常 | 证据 |

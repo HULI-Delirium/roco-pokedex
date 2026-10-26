@@ -10,28 +10,23 @@
 
 | # | 项目 | 实测结果 | 判断 |
 |---|---|---|---|
-| E1 | 项目骨架 | `AGENTS.md`/`README.md`/`.gitignore`/`.env.example`/`docs/{00,01,DECISIONS,HANDOFF,源}`/`tools/inspect_json.py` 齐 | ✅ |
+| E1 | 项目骨架 | `AGENTS.md`/`README.md`/`.gitignore`/`.env.example`/`docs/{00,01,DECISIONS,HANDOFF,源}`/`tools/probe_p3.py` 齐 | ✅ |
 | E2 | 上游数据 | `data/upstream/public/data` 已就位（BinData 745 / pets 1065 / tables 12） | ✅ |
-| E3 | MySQL | `C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe` 存在 | ✅（服务是否 Running 需命令确认，见 E9） |
+| E3 | MySQL | `C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe` 存在 | ✅（服务状态仍需命令确认） |
 | E4 | Python | `C:\Users\BULI\AppData\Local\Programs\Python\Python312\python.exe` 存在 | ✅ |
 | E5 | Node | `C:\Program Files\nodejs\node.exe` 存在 | ✅ |
 | E6 | `.env` | **只有 `.env.example`，没有 `.env`** | ❌ P7 之前必须建，否则 `config.py` 按 D-004 会启动失败 |
 | E7 | `db/schema.sql`、`db/verify.sql` | 全盘无 `.sql` 文件 | ✅ 符合预期（M1 还没开始） |
-| E8 | `data/selected/` | 只有 `.gitkeep`，无快照与 sha256 | ⚠️ D-006 未落地，答辩问「数据为什么变」时无证据 |
-| E9 | DSH 命令执行 | **所有 pwsh 调用返回 `0xC0000142`（DLL 初始化失败），无法执行任何命令** | ❌❌ 最高优先级，P4 起每个包都要跑 mysql |
+| E8 | `data/selected/` | ✅ **2026-10-26 已落地**：9 个文件 / 11.5 MB + `docs/selected-sha256.csv`（D-006） | ✅ |
+| E9 | DSH 命令执行 | ✅ **2026-10-26 实测恢复正常**（`pwsh` 可执行，Python/MySQL 调用正常）；2026-10-25 的 `0xC0000142` 已消失 | ✅ |
 
-### 0.1 E9 必须先解决
+### 0.1 E9（已解决，保留排查记录）
 
-P3 靠读文件还能做，**P4 开始全部依赖「执行 → 贴输出」**（建表、导入、pytest、EXPLAIN）。shell 不通时 AI 只能写「应该可以」，这正是 AGENTS.md §6 明令禁止的交付。
-
-排查顺序：
-
-1. 重启 DSH（换新会话），再跑 `pwsh -NoLogo -Command "echo ok"`。
-2. 在 Windows Terminal 里单独跑同一句。若系统级也报 `0xC0000142` → PowerShell 自身损坏，装/重装 PowerShell 7，或临时改用 `powershell.exe`（5.1）。
-3. 检查 `PATH` 长度（超过 2047 字符会让进程启动失败）与杀软隔离记录。
-4. 兜底方案（建议无论如何都做）：把「建表 / 导入 / 自检 / 启动」四件事写成 `tools/*.ps1`，你在外部终端双击就能跑，把输出贴回会话。DSH 坏了也不影响进度。
+2026-10-25 全部 `pwsh` 调用报 `0xC0000142`；2026-10-26 新会话直接恢复，未定位到根因（推测为会话级 DLL/环境问题）。排查步骤留档：重启 DSH → 系统终端复测 → 查 `PATH` 长度与杀软隔离 → 兜底把四件事写成 `tools/*.ps1`。
 
 ### 0.2 开工前的三件事（30 分钟）
+
+> 2026-10-26 状态：第 2 步（快照）已完成 → `data/selected/` 9 个文件 + `docs/selected-sha256.csv`；第 1 步（`.env`）与第 3 步（MySQL 连接确认）**仍待你执行**。
 
 ```powershell
 # 1) 建 .env（密码从你自己的记录里取，不要贴进对话）
@@ -444,16 +439,17 @@ L3 返回 {"level":3,"n":0,"candidates":[]}，附最近 3 个非空分箱的 n�
 | 回答太泛 | 「不要方法论，给我这个项目里的文件和行号。」 |
 | 反复试错 | 「列出试过的 3 条路和失败原因，给 2 个新方向。」 |
 
-## 附录 B · 与现有文档的已知偏差（本轮发现，建议先修）
+## 附录 B · 与现有文档的已知偏差
 
-| # | 位置 | 问题 | 建议 |
+| # | 位置 | 问题 | 状态（2026-10-26） |
 |---|---|---|---|
-| 1 | `HANDOFF §4` | 单选断言 `A,B,D` 与 tier 定义推出的 `B,A,D` 矛盾 | P8 第一步解决，结论进 DECISIONS |
-| 2 | `README.md` L25 | 仍写「数据尚未拉取」 | 更新状态表 |
-| 3 | `01-data-inventory.md §3` | 只有 Q-A~Q-E，缺蛋区间对齐（Q-F）与技能 id 空间（Q-G） | P3 补问，补完改 §3 |
-| 4 | `data/selected/` | 空，D-006 未落地 | 0.2 的第 2 步 |
-| 5 | `.env` | 不存在 | 0.2 的第 1 步 |
-| 6 | `SKILL_CONF` | 我实测 7020360/7180120 均在表内（另有 2xxxxx 段），与 00-facts V2「两套 id 能否直连」相关 | P3 Q-G 复核后更新 V2 |
+| 1 | `HANDOFF §4` | 单选断言 `A,B,D` 与 tier 定义推出的 `B,A,D` 矛盾 | ⏳ 未决 → `DECISIONS` D-008，P8 第一步拍板 |
+| 2 | `README.md` L25 | 仍写「数据尚未拉取」 | ✅ 已改 |
+| 3 | `01-data-inventory.md §3` | 只有 Q-A~Q-E，缺蛋区间对齐（Q-F）与技能 id 空间（Q-G） | ✅ 已补，并在 `02-data-dictionary.md` 全裁 |
+| 4 | `data/selected/` | 空，D-006 未落地 | ✅ 已落地（9 文件 + sha256） |
+| 5 | `.env` | 不存在 | ❌ 待你建（0.2 第 1 步） |
+| 6 | `SKILL_CONF` | 7020360/7180120 均在表内（另有 2xxxxx 段） | ✅ 已裁：同一空间，530/530 命中；`moves.json` 才是另一套 |
+| 7 | `工程方案 §3` | **`PET_EGG_CONF` 被当成成体体重喂给奖牌视图** | ✅ 已改：v1.2 C1，改用 `PETBASE_CONF.weight_low/high` |
 
 ## 附录 C · 排期（6 周 / 压缩到 3 周）
 
