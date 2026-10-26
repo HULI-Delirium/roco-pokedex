@@ -254,8 +254,8 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 | 目标列 | 类型 | 可空 | 源 | 转换规则 | 证据 |
 |---|---|---|---|---|---|
 | `id` | BIGINT UNSIGNED AUTO_INCREMENT | N | 自建 | — | — |
-| `weight` | DECIMAL(6,3) | N | 人工录入 | 页面单位 kg | 官方蛋重 0.998–16.6 kg 区间 |
-| `size` | DECIMAL(5,1) | N | 人工录入 | 页面单位 cm | 官方蛋尺寸 16–41 cm 区间 |
+| `weight` | DECIMAL(6,3) | N | 人工录入 | 页面单位 kg | 官方蛋重跨度 0.001–280 kg（中位 1.70、P90 13.37、仅 3 条 >100） |
+| `size` | DECIMAL(5,1) | N | 人工录入 | 页面单位 cm | 官方蛋尺寸 1–110 cm（中位 27） |
 | `hatched_sprite_id` | INT UNSIGNED | N | 人工录入 | 直接存 `sprite.id` | Q-F 结论：只认这个 |
 | `recorded_at` | DATE | N | 人工录入 | 默认当天 | — |
 | `source` | ENUM('manual','upload') | N | 自建 | 默认 `manual` | — |
@@ -263,7 +263,7 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 | `size_bin` | DECIMAL(5,1) GENERATED STORED | N | 派生 | `FLOOR(size/0.5)*0.5` | 0.5 cm 步长 |
 
 - **主键** `(id)`；**外键** `hatched_sprite_id → sprite.id`；**索引** `(weight_bin, size_bin)`、`(hatched_sprite_id)`
-- **CHECK** `weight > 0 AND weight <= 100`、`size > 0 AND size <= 200`（挡住手滑录成克/毫米）
+- **CHECK** `weight > 0`、`size > 0`（只写下界，**不写上限**：官方区间最大 280 kg / 110 cm，硬上限会误杀合法值；`weight > 100` 的录入交给 `dbcheck.py` 出数据质量清单人工复核）
 - **不做** `PET_EGG_CONF` 外键（Q-F）
 
 ---
@@ -297,7 +297,7 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 | `type` | 20 | `id` | — | `is_filterable` 排除 19/20 |
 | `move` | 530 | `id` | `type_id→type` | 索引 (name)(type_id) |
 | `sprite_move` | 20112 | `(sprite_id,move_id,learn_method)` | `sprite_id→sprite`、`move_id→move` | CHECK 双向；索引 (sprite_id,learn_method)(move_id,learn_method) |
-| `egg_sample` | 300–500 | `id` | `hatched_sprite_id→sprite` | 2 个生成列 + CHECK 2 条 + 复合索引 |
+| `egg_sample` | 300–500 | `id` | `hatched_sprite_id→sprite` | 2 个生成列 + CHECK 1 条 + 复合索引 |
 
 合计 **22705 行**（不含 `egg_sample` 的可变部分）：1065 + 508 + 470 + 20 + 530 + 20112。
 
@@ -305,7 +305,7 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 
 | # | 待定 | 方案 A | 方案 B | 建议 |
 |---|---|---|---|---|
-| 1 | 8 条非精灵占位（`main_type.id=20`：随机精灵×5、幸运惊喜盒×3、木桶） | 全量入 1065，`type` 补 20/未知（`is_filterable=0`）；对账 1065=1065 最干净 | 排除这 8 条，`sprite`=1057，`type` 保持 19；对账要单独解释 8 条 | **A**（对账简单，数据完整） |
+| 1 | 8 条非精灵占位（`main_type.id=20`：随机精灵×4、幸运惊喜盒×3、木桶×1） | 全量入 1065，`type` 补 20/未知（`is_filterable=0`）；对账 1065=1065 最干净 | 排除这 8 条，`sprite`=1057，`type` 保持 19；对账要单独解释 8 条 | **A**（对账简单，数据完整） |
 | 2 | 452 只 `implemented=false`（含未上线精灵） | 全量入，`implemented` 标志 + 列表默认过滤 | 只入 613 只已实装 | **A**（图鉴覆盖全，答辩可讲"数据完整性"） |
 | 3 | 血脉技能（10044 条 / 83 个技能） | 不入库，文档写明"属性 ≠ 血脉" | 入 `sprite_move` 并加 `bloodline` 列（`learn_method='blood'`） | **A**（本轮范围外；加了会让主键变四列） |
 
