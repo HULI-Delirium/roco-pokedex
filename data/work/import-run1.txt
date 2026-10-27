@@ -1,0 +1,29 @@
+构建完成：0.7s
+
+源计数： {'sprite': 1065, 'family': 508, 'move': 530, 'evolution': 470, 'sprite_move': 20083, 'sprite_egg_range': 219, 'egg_case': 3}
+
+入库行数： {'family': 508, 'sprite': 1065, 'move': 530, 'evolution': 470, 'sprite_move': 20083, 'sprite_egg_range': 219, 'egg_case': 3}
+
+表行数：
+  type             20
+  family           508
+  sprite           1065
+  move             530
+  evolution        470
+  sprite_move      20083
+  sprite_egg_range 219
+  egg_case         3
+
+蛋区间 QC：总数=219 ; 比值合格=180 ; 可疑=39
+  可疑 sprite=3002 水蓝蓝 variant=3002001 区间 0.998–1.360 kg ; 比值 (1.001, 0.809)
+  可疑 sprite=3009 赤毛鸡仔 variant=3009001 区间 0.001–0.010 kg ; 比值 (0.286, 0.250)
+  可疑 sprite=3010 恶魔叮 variant=3010001 区间 1.260–1.640 kg ; 比值 (1.000, 0.788)
+  可疑 sprite=3020 地鼠（枯水期的样子） variant=3020001 区间 0.630–0.960 kg ; 比值 (1.000, 0.842)
+  可疑 sprite=3034 蒲公英 variant=3034001 区间 0.035–0.120 kg ; 比值 (1.000, 0.500)
+  可疑 sprite=3052 煤球憨憨 variant=3052001 区间 0.001–0.010 kg ; 比值 (0.286, 0.250)
+  可疑 sprite=3060 小灵面 variant=3060001 区间 0.035–0.060 kg ; 比值 (1.000, 0.273)
+  可疑 sprite=3133 小螂 variant=3133001 区间 0.001–0.010 kg ; 比值 (0.286, 0.250)
+  可疑 sprite=3159 紫蔓宝宝 variant=3159001 区间 0.001–0.010 kg ; 比值 (0.286, 0.250)
+  可疑 sprite=3168 阿布 variant=3168001 区间 5.572–6.368 kg ; 比值 (1.000, 0.726)
+
+总耗时 0.7s

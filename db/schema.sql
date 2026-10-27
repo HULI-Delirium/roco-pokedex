@@ -14,6 +14,7 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP VIEW  IF EXISTS v_skill_breadth;
+DROP VIEW  IF EXISTS v_egg_range_qc;
 DROP VIEW  IF EXISTS v_egg_medal;
 DROP VIEW  IF EXISTS v_medal_threshold;
 DROP VIEW  IF EXISTS v_egg_stats;   -- v1.2 遗留，v1.3 起由 v_egg_medal 取代
@@ -59,7 +60,7 @@ CREATE TABLE family (
 -- ------------------------------------------------------------
 CREATE TABLE sprite (
   id              INT UNSIGNED     NOT NULL COMMENT '精灵 id，直接取源 id（3001/10000/13000167），不自增',
-  name            VARCHAR(32)      NOT NULL COMMENT '英文 slug（pets.name），不唯一',
+  name            VARCHAR(64)      NOT NULL COMMENT '英文 slug（pets.name），最长 33 字，不唯一',
   base_name       VARCHAR(32)      NOT NULL COMMENT '中文基础名（pets.localized.zh.name）',
   form_name       VARCHAR(32)      NULL     COMMENT '形态名（PETBASE.form 原样）；普通形态 NULL；“首领形态”保留字面值',
   display_name    VARCHAR(64)      NOT NULL COMMENT '显示名：基础名（形态）；首领形态不拼后缀（D-015）',
@@ -107,7 +108,7 @@ CREATE TABLE move (
   name        VARCHAR(32)      NOT NULL COMMENT '技能中文名',
   type_id     TINYINT UNSIGNED NOT NULL COMMENT '技能属性（move_type.id，与 type.id 同空间）',
   category    ENUM('physical','magic','status','defense') NOT NULL COMMENT '分类：物攻/魔攻/变化/防御',
-  cost        TINYINT UNSIGNED NOT NULL COMMENT '耗能（energy_cost）',
+  cost        SMALLINT UNSIGNED NOT NULL COMMENT '耗能（energy_cost，实测 0–1000；4 条 GM 技能 >255）',
   power       SMALLINT UNSIGNED NULL     COMMENT '威力；变化/防御类为 NULL（211 条）',
   effect_desc VARCHAR(255)     NOT NULL COMMENT '效果描述（localized.zh.description）',
   PRIMARY KEY (id),
@@ -222,7 +223,20 @@ SELECT
   ROUND(r.weight_min + 0.02 * (r.weight_max - r.weight_min), 3) AS small_max_kg
 FROM sprite_egg_range r;
 
--- 9.3 技能广度：可学技能数（HAVING 知识点的落点）
+-- 9.3 蛋区间质量（B 口径：219 条入库，按 0.35/0.40 比值标 ok/suspect）
+CREATE VIEW v_egg_range_qc AS
+SELECT
+  r.id, r.sprite_id, r.variant_id,
+  r.weight_min, r.weight_max, r.height_min, r.height_max,
+  ROUND(r.weight_min / s.body_weight_min, 3) AS ratio_min,
+  ROUND(r.weight_max / s.body_weight_max, 3) AS ratio_max,
+  CASE WHEN ABS(r.weight_min / s.body_weight_min - 0.35) <= 0.0035
+        AND ABS(r.weight_max / s.body_weight_max - 0.40) <= 0.004
+       THEN 'ok' ELSE 'suspect' END AS quality
+FROM sprite_egg_range r
+JOIN sprite s ON s.id = r.sprite_id;
+
+-- 9.4 技能广度：可学技能数（HAVING 知识点的落点）
 CREATE VIEW v_skill_breadth AS
 SELECT sprite_id, COUNT(*) AS cnt
 FROM sprite_move

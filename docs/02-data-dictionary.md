@@ -173,7 +173,7 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 | 目标列 | 类型 | 可空 | 源文件 | 源字段路径 | 转换规则 | 证据 |
 |---|---|---|---|---|---|---|
 | `id` | INT UNSIGNED | N | `pets/{id}.json` | `id` | 直取（不用自增） | 1065 唯一 |
-| `name` | VARCHAR(64) | N | `pets/{id}.json` | `name` | 直取（英文 slug） | 69 个重复，不建唯一 |
+| `name` | VARCHAR(64) | N | `pets/{id}.json` | `name` | 直取（英文 slug，最长 33 字） | 69 个重复，不建唯一 |
 | `base_name` | VARCHAR(64) | N | `pets/{id}.json` | `localized.zh.name` | 直取 | 136 个重复值 |
 | `form_name` | VARCHAR(64) | Y | `PETBASE_CONF` | `form` | `NULLIF(TRIM(form),'')`；`'default'` → NULL | 244 非空 |
 | `display_name` | VARCHAR(64) | N | 派生 | `base_name` + `（form_name）`；`form_name IS NULL` 或 `= '首领形态'` 时只取 `base_name` | 重名 62 个 / 189 条；最长 20 字 |
@@ -242,7 +242,7 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 | `name` | VARCHAR(32) | N | 同上 | `name`（已是中文） | 最长 9 字 |
 | `type_id` | TINYINT UNSIGNED | N | 同上 | `move_type.id` | 1–18，全部在 `type` 内 |
 | `category` | ENUM('physical','magic','status','defense') | N | 同上 | `'Physical Attack'→physical`、`'Magic Attack'→magic`、`'Status'→status`、`'Defense'→defense` | 4 个取值，**没有第五种** |
-| `cost` | TINYINT UNSIGNED | N | 同上 | `energy_cost` | 0–… |
+| `cost` | SMALLINT UNSIGNED | N | 同上 | `energy_cost` | 实测 0–1000（4 条 GM 技能 >255） |
 | `power` | SMALLINT UNSIGNED | Y | 同上 | `power`，`null` → NULL | 211 条为空（变化/防御类） |
 | `effect_desc` | VARCHAR(255) | N | 同上 | `localized.zh.description`，缺省回退 `description` | 最长 68 字，无空 |
 
@@ -327,10 +327,10 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 | `type` | 20 | `id` | — | `is_filterable` 排除 19/20；`sort_order` 唯一 |
 | `move` | 530 | `id` | `type_id→type` | 索引 (name)(type_id) |
 | `sprite_move` | 20112 | `(sprite_id,move_id,learn_method)` | `sprite_id→sprite`、`move_id→move` | CHECK 双向；索引 (sprite_id,learn_method)(move_id,learn_method) |
-| `sprite_egg_range` | **180**（归属后；原始 3690） | `id` | `sprite_id→sprite` | UNIQUE(variant_id)；CHECK 2 条；索引 (weight_min,weight_max) |
+| `sprite_egg_range` | **219**（前缀归属，去重后；原始 3690） | `id` | `sprite_id→sprite` | UNIQUE(variant_id)；CHECK 2 条；索引 (weight_min,weight_max)；`v_egg_range_qc` 标 39 条 suspect |
 | `egg_case` | **3** | `id` | `hatched_sprite_id→sprite` | CHECK 2 条；3 条实测回归用例 |
 
-合计 **22888 行**：1065 + 508 + 470 + 20 + 530 + 20112 + 180 + 3。
+合计 **22893 行**（实测入库）：1065 + 508 + 470 + 20 + 530 + 20083 + 219 + 3；`sprite_move` 因 64 个孤儿 LEVEL_SKILL id 少 29 行。
 视图 3 个：`v_medal_threshold`（成体奖牌）、`v_egg_medal`（蛋重口径奖牌）、`v_skill_breadth`（技能广度，HAVING 落点）。
 
 ### 4.2 三个待定项 —— ✅ 2026-10-26 已拍板（全部方案 A）
@@ -362,7 +362,7 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 | 3 | MySQL 连接 | — | ✅ 8.4.9 已连通（`roco` / `roco_test`） |
 | 4 | 血脉技能 / 赛季 / 克制矩阵 | 待定 | 见 4.2（血脉）、赛季已取消、克制矩阵属可选扩展 |
 | 5 | P8 单选排序口径 | — | ✅ D-008 拍板 A（保 `A,B,D`） |
-| 6 | **蛋区间归属覆盖率 60.4% < 95%** | **你** | **D-018 待拍板**：A 只入 180 条干净区间 / B 入 219 条（前缀命中、比值仅作 QC）/ C 跳过归属，蛋反解只服务已知区间 |
+| 6 | 蛋区间归属覆盖率 60.4% | — | ✅ D-018 拍板 **B**：219 条入库，`v_egg_range_qc` 标出 39 条 suspect，蛋反解只用 180 条 ok |
 | 7 | ~~手工蛋样本采集~~ | — | ✅ v1.3 取消（C13），改 `egg_case` 3 条回归用例 |
 
 ---
