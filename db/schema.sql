@@ -5,14 +5,20 @@
 -- 特性：可重复执行（DROP 前置）；CHECK、生成列、视图、索引
 -- 约定：表名单数；id 直接使用源 id；金额/重量一律 DECIMAL，禁用 FLOAT
 -- 行数（导入后）：sprite 1065 / family 508 / evolution 470 / type 20
---                 move 530 / sprite_move 20112 / egg_sample 300–500
+--                 move 530 / sprite_move 20112 / sprite_egg_range ~180 / egg_case 3
+-- v1.3：蛋模型改为单潜变量反解（工程方案 C11）；新增 sprite_egg_range / egg_case /
+--       stat_total 生成列 / v_egg_medal / v_skill_breadth；删除 egg_sample / v_egg_stats
 -- ============================================================
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-DROP VIEW  IF EXISTS v_egg_stats;
+DROP VIEW  IF EXISTS v_skill_breadth;
+DROP VIEW  IF EXISTS v_egg_medal;
 DROP VIEW  IF EXISTS v_medal_threshold;
+DROP VIEW  IF EXISTS v_egg_stats;   -- v1.2 遗留，v1.3 起由 v_egg_medal 取代
+DROP TABLE IF EXISTS egg_case;
+DROP TABLE IF EXISTS sprite_egg_range;
 DROP TABLE IF EXISTS egg_sample;
 DROP TABLE IF EXISTS sprite_move;
 DROP TABLE IF EXISTS evolution;
@@ -66,6 +72,9 @@ CREATE TABLE sprite (
   mag_atk         SMALLINT UNSIGNED NOT NULL COMMENT '种族值：魔攻（base_mag_atk）',
   mag_def         SMALLINT UNSIGNED NOT NULL COMMENT '种族值：魔防（base_mag_def）',
   spd             SMALLINT UNSIGNED NOT NULL COMMENT '种族值：速度（base_spd）',
+  stat_total      SMALLINT UNSIGNED GENERATED ALWAYS AS
+                  (hp + phy_atk + phy_def + mag_atk + mag_def + spd) STORED
+                  COMMENT '种族值总和（STORED 生成列，可排序/筛选；v1.3 新增）',
   body_weight_min DECIMAL(7,3)     NOT NULL COMMENT '成体体重下限 kg（PETBASE.weight_low ÷1000）',
   body_weight_max DECIMAL(7,3)     NOT NULL COMMENT '成体体重上限 kg（PETBASE.weight_high ÷1000）',
   body_height_min DECIMAL(6,1)     NOT NULL COMMENT '成体身高下限 cm（PETBASE.height_low）',
@@ -144,32 +153,50 @@ CREATE TABLE sprite_move (
   COMMENT='技能学习面：多对多中间表；三种学习口径';
 
 -- ------------------------------------------------------------
--- 7. egg_sample 蛋样本（自建，首批 300–500 行）
+-- 7. sprite_egg_range 蛋区间（v1.3：1 精灵 : N 区间；来自 breeding.variants[]）
 -- ------------------------------------------------------------
-CREATE TABLE egg_sample (
-  id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '样本 id',
-  weight           DECIMAL(6,3)    NOT NULL COMMENT '蛋重 kg（页面录入；官方区间 0.001–280）',
-  size             DECIMAL(5,1)    NOT NULL COMMENT '蛋尺寸 cm（官方区间 1–110）',
-  hatched_sprite_id INT UNSIGNED   NOT NULL COMMENT '孵出的精灵（sprite.id），候选映射只认这一列',
-  recorded_at      DATE            NOT NULL COMMENT '记录日期',
-  source           ENUM('manual','upload') NOT NULL DEFAULT 'manual' COMMENT '来源：手工录入 / 玩家上传',
-  weight_bin       DECIMAL(6,3) GENERATED ALWAYS AS (FLOOR(weight / 0.25) * 0.25) STORED
-                   COMMENT '重量分箱（0.25 kg 步长，STORED 生成列）',
-  size_bin         DECIMAL(5,1) GENERATED ALWAYS AS (FLOOR(size / 0.5) * 0.5) STORED
-                   COMMENT '尺寸分箱（0.5 cm 步长，STORED 生成列）',
+CREATE TABLE sprite_egg_range (
+  id            BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT COMMENT '区间 id',
+  sprite_id     INT UNSIGNED     NOT NULL COMMENT '归属精灵（sprite.id），规则见工程方案 §4.6',
+  variant_id    INT UNSIGNED     NOT NULL COMMENT '源 variants[].id，唯一',
+  weight_min    DECIMAL(7,3)     NOT NULL COMMENT '蛋重下限 kg（weight_low ÷1000）',
+  weight_max    DECIMAL(7,3)     NOT NULL COMMENT '蛋重上限 kg（weight_high ÷1000）',
+  height_min    DECIMAL(6,1)     NOT NULL COMMENT '蛋尺寸下限 cm（height_low）',
+  height_max    DECIMAL(6,1)     NOT NULL COMMENT '蛋尺寸上限 cm（height_high）',
+  hatch_seconds INT UNSIGNED     NULL     COMMENT '孵化秒数（hatch_data），可空',
   PRIMARY KEY (id),
-  KEY idx_egg_bin    (weight_bin, size_bin),
-  KEY idx_egg_sprite (hatched_sprite_id),
-  CONSTRAINT fk_egg_sprite FOREIGN KEY (hatched_sprite_id) REFERENCES sprite (id),
-  CONSTRAINT chk_egg_weight CHECK (weight > 0),
-  CONSTRAINT chk_egg_size   CHECK (size > 0)
+  UNIQUE KEY uk_ser_variant (variant_id),
+  KEY idx_ser_sprite (sprite_id),
+  KEY idx_ser_weight (weight_min, weight_max),
+  CONSTRAINT fk_ser_sprite FOREIGN KEY (sprite_id) REFERENCES sprite (id),
+  CONSTRAINT chk_ser_weight CHECK (weight_min > 0 AND weight_max >= weight_min),
+  CONSTRAINT chk_ser_height CHECK (height_min > 0 AND height_max >= height_min)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-  COMMENT='蛋样本：自建数据；分箱列由生成列自动算，程序不重算';
+  COMMENT='蛋区间：一精灵多区间；蛋反解的唯一数据源（不是 PET_EGG_CONF）';
 
 -- ------------------------------------------------------------
--- 8. 视图
+-- 8. egg_case 蛋回归用例（3 条 2026-10-27 实蛋，不是训练集）
 -- ------------------------------------------------------------
--- 8.1 奖牌阈值：本族成体体重区间的前/后 2%（区间来自 PETBASE，不是蛋重）
+CREATE TABLE egg_case (
+  id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '用例 id',
+  weight_kg         DECIMAL(7,3)    NOT NULL COMMENT '实测蛋重 kg（如 19.618）',
+  size_cm           DECIMAL(6,1)    NOT NULL COMMENT '实测蛋尺寸 cm（如 33.0）',
+  hatched_sprite_id INT UNSIGNED    NOT NULL COMMENT '实际孵出的精灵',
+  expected_medal    ENUM('big','small','none') NOT NULL COMMENT '期望奖牌',
+  note              VARCHAR(64)     NULL     COMMENT '备注（实测日期/截图编号）',
+  recorded_at       DATE            NOT NULL COMMENT '记录日期',
+  PRIMARY KEY (id),
+  KEY idx_case_sprite (hatched_sprite_id),
+  CONSTRAINT fk_case_sprite FOREIGN KEY (hatched_sprite_id) REFERENCES sprite (id),
+  CONSTRAINT chk_case_weight CHECK (weight_kg > 0),
+  CONSTRAINT chk_case_size   CHECK (size_cm > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+  COMMENT='蛋反解回归用例：3 条实测，锁死 t/成体重/奖牌；不参与预测';
+
+-- ------------------------------------------------------------
+-- 9. 视图
+-- ------------------------------------------------------------
+-- 9.1 奖牌阈值（成体口径）：详情页展示"本族成体体重前/后 2%"
 CREATE VIEW v_medal_threshold AS
 SELECT
   s.id                                            AS sprite_id,
@@ -183,23 +210,20 @@ SELECT
 FROM sprite s
 WHERE s.body_weight_max > s.body_weight_min;
 
--- 8.2 蛋分箱统计：按 (weight_bin, size_bin, 精灵) 计数与占比
-CREATE VIEW v_egg_stats AS
+-- 9.2 奖牌阈值（蛋重口径）：蛋页一次比较即可判定，不必在应用层算 t
+CREATE VIEW v_egg_medal AS
 SELECT
-  t.weight_bin,
-  t.size_bin,
-  t.hatched_sprite_id,
-  t.cnt,
-  ROUND(t.cnt / s.total, 3) AS ratio
-FROM (
-  SELECT weight_bin, size_bin, hatched_sprite_id, COUNT(*) AS cnt
-  FROM egg_sample
-  GROUP BY weight_bin, size_bin, hatched_sprite_id
-) t
-JOIN (
-  SELECT weight_bin, size_bin, COUNT(*) AS total
-  FROM egg_sample
-  GROUP BY weight_bin, size_bin
-) s
-  ON s.weight_bin = t.weight_bin
- AND s.size_bin  = t.size_bin;
+  r.id                                  AS range_id,
+  r.sprite_id,
+  r.variant_id,
+  r.weight_min,
+  r.weight_max,
+  ROUND(r.weight_min + 0.98 * (r.weight_max - r.weight_min), 3) AS big_min_kg,
+  ROUND(r.weight_min + 0.02 * (r.weight_max - r.weight_min), 3) AS small_max_kg
+FROM sprite_egg_range r;
+
+-- 9.3 技能广度：可学技能数（HAVING 知识点的落点）
+CREATE VIEW v_skill_breadth AS
+SELECT sprite_id, COUNT(*) AS cnt
+FROM sprite_move
+GROUP BY sprite_id;

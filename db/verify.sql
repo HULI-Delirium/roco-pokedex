@@ -1,6 +1,6 @@
 -- ============================================================
--- 自检 SQL（可重复执行；空库/满库都能跑）
--- 用法：mysql -u roco roco_test -t < db/verify.sql
+-- 自检 SQL（v1.3，可重复执行；空库/满库都能跑）
+-- 用法：mysql -u roco roco_test -t -e "source <本文件>"
 -- 读法：第 2 节 violations、第 3 节 orphans 必须全为 0
 -- 中文只在注释里，输出别名保持 ASCII（对齐好看、便于贴进文档）
 -- ============================================================
@@ -8,13 +8,14 @@ SET NAMES utf8mb4;
 
 SELECT '1. row counts' AS section;
 
-SELECT 'type'        AS tbl, COUNT(*) AS rows_cnt FROM type
-UNION ALL SELECT 'family',      COUNT(*) FROM family
-UNION ALL SELECT 'sprite',      COUNT(*) FROM sprite
-UNION ALL SELECT 'move',        COUNT(*) FROM move
-UNION ALL SELECT 'evolution',   COUNT(*) FROM evolution
-UNION ALL SELECT 'sprite_move', COUNT(*) FROM sprite_move
-UNION ALL SELECT 'egg_sample',  COUNT(*) FROM egg_sample;
+SELECT 'type'           AS tbl, COUNT(*) AS rows_cnt FROM type
+UNION ALL SELECT 'family',           COUNT(*) FROM family
+UNION ALL SELECT 'sprite',           COUNT(*) FROM sprite
+UNION ALL SELECT 'move',             COUNT(*) FROM move
+UNION ALL SELECT 'evolution',        COUNT(*) FROM evolution
+UNION ALL SELECT 'sprite_move',      COUNT(*) FROM sprite_move
+UNION ALL SELECT 'sprite_egg_range', COUNT(*) FROM sprite_egg_range
+UNION ALL SELECT 'egg_case',         COUNT(*) FROM egg_case;
 
 SELECT '2. checks (violations must be 0)' AS section;
 
@@ -30,10 +31,8 @@ WHERE NOT (small_max < big_min
            AND small_max >= body_weight_min
            AND big_min   <= body_weight_max)
 UNION ALL
-SELECT 'A4 generated col != formula', COUNT(*)
-FROM egg_sample
-WHERE weight_bin <> FLOOR(weight / 0.25) * 0.25
-   OR size_bin   <> FLOOR(size   / 0.5 ) * 0.5
+SELECT 'A4 stat_total != 6 stats', COUNT(*)
+FROM sprite WHERE stat_total <> hp + phy_atk + phy_def + mag_atk + mag_def + spd
 UNION ALL
 SELECT 'A5 learn_method/level mismatch', COUNT(*)
 FROM sprite_move
@@ -41,7 +40,16 @@ WHERE (learn_method = 'level' AND learn_level IS NULL)
    OR (learn_method IN ('stone','pool') AND learn_level IS NOT NULL)
 UNION ALL
 SELECT 'A6 type rows != 20', ABS(COUNT(*) - 20)
-FROM type;
+FROM type
+UNION ALL
+SELECT 'A7 egg range min > max', COUNT(*)
+FROM sprite_egg_range WHERE weight_min > weight_max OR height_min > height_max
+UNION ALL
+SELECT 'A8 egg medal interval invalid', COUNT(*)
+FROM v_egg_medal
+WHERE NOT (small_max_kg < big_min_kg
+           AND small_max_kg >= weight_min
+           AND big_min_kg   <= weight_max);
 
 SELECT '3. foreign key orphans (must be 0)' AS section;
 
@@ -67,8 +75,11 @@ LEFT JOIN sprite s ON s.id = sm.sprite_id
 LEFT JOIN move   m ON m.id = sm.move_id
 WHERE s.id IS NULL OR m.id IS NULL
 UNION ALL
-SELECT 'FK egg_sample.hatched_sprite_id', COUNT(*)
-FROM egg_sample e LEFT JOIN sprite s ON s.id = e.hatched_sprite_id WHERE s.id IS NULL;
+SELECT 'FK sprite_egg_range.sprite_id', COUNT(*)
+FROM sprite_egg_range r LEFT JOIN sprite s ON s.id = r.sprite_id WHERE s.id IS NULL
+UNION ALL
+SELECT 'FK egg_case.hatched_sprite_id', COUNT(*)
+FROM egg_case c LEFT JOIN sprite s ON s.id = c.hatched_sprite_id WHERE s.id IS NULL;
 
 SELECT '4. seed' AS section;
 
@@ -78,7 +89,7 @@ SELECT COUNT(*) AS type_rows,
 FROM type;
 
 -- 5. 中文抽样（导入后才有结果；空库返回 0 行属正常）
-SELECT id, display_name, attr1_id, attr2_id
+SELECT id, display_name, attr1_id, attr2_id, stat_total
 FROM sprite
 WHERE display_name LIKE '%治愈兔%'
 ORDER BY id

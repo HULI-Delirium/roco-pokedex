@@ -5,21 +5,22 @@
 
 ---
 
-## 0. 现在处在哪（2026-10-26）
+## 0. 现在处在哪（2026-10-27）
 
 | 词包 | 状态 | 产出 |
 |---|---|---|
 | P0–P2 | ✅ | 骨架、数据落地、盘点、事实底座 |
-| **P3 数据字典** | ✅ **本轮完成** | `docs/02-data-dictionary.md`（Q-A~Q-G 全裁、七表映射矩阵、取舍清单、P4 输入） |
-| P4 ER 与 DDL | ✅ **2026-10-26 完成** | `db/schema.sql` + `db/seed/type_order.sql` + `db/verify.sql` + `docs/03-ER.md`；`roco_test` 空库连跑两次零报错，10 条 CHECK、2 个视图、2 个生成列实测通过 |
-| P5 范式分析 | ⬜ 下一步 | `docs/04-normalization.md` |
-| P6 导入管线 | ⬜ | `tools/import_all.py`，导入后重跑 `db/verify.sql` |
+| P3 数据字典 | ✅ 2026-10-26；**2026-10-27 已打 v1.3 补丁** | `docs/02-data-dictionary.md`（Q-F 改为 variants 归属；§2.7/2.8 换 `sprite_egg_range` + `egg_case`） |
+| P4 ER 与 DDL | ✅ 2026-10-26；**2026-10-27 升 v1.3** | `db/schema.sql`（8 表 / 3 视图 / 12 CHECK / `stat_total` 生成列）、`db/verify.sql`、`docs/03-ER.md`；空库连跑两次零报错，三蛋 SQL 复算通过 |
+| P5 范式分析 | ⬜ 下一步 | `docs/04-normalization.md`（用 3014 的 `breeding.variants` 讲 1:N） |
+| P6 导入管线 | ⏳ **卡在 D-018** | 蛋区间归属覆盖 60.4% < 95%，A（180 条）/ B（219 条）待拍板；其余 7 表可先导入 |
 | P7–P12 | ⬜ | — |
 
-**本轮推翻的两处旧结论**（详见 `docs/DECISIONS.md` D-009~D-014 与 `工程方案 v1.2` C1~C10）：
+**v1.3 推翻/改写的关键结论**：
 
-1. 奖牌区间不是 `PET_EGG_CONF`（那是蛋重/蛋尺寸），而是 `PETBASE_CONF.weight_low/high`（成体）→ D-010。
-2. `tables/` 不是裁剪版，12 个文件与 `BinData/` 逐条相同；旧文"BinData 版约 2000 条"是错的 → `DECISIONS` D-009 / `00-facts` D18。
+1. 蛋模型从"分箱概率 + 样本"改为 **单潜变量 t 反解**（D-016）；样本采集取消（D-017）。
+2. 蛋区间在 `pets.breeding.variants[]`，归属规则 = id 前缀 + 0.35/0.40 比值；**覆盖率只有 60.4%**，未过 95% 门槛（D-018 待拍板）。
+3. 生成列落点从 `weight_bin` 换到 `sprite.stat_total`；`HAVING` 落点从蛋分箱换到 `v_skill_breadth`；奖牌视图拆成成体 `v_medal_threshold` 与蛋重 `v_egg_medal`。
 
 ---
 

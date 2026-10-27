@@ -105,29 +105,37 @@ petfree_sort 非空=821 ; 去重值=9（是排序桶，不是编号）
 PET_HANDBOOK 覆盖 petbase=505 ; 覆盖 sprite=505/1065
 ```
 
-### Q-F 蛋区间对齐：**没有可靠外键，不建映射**
+### Q-F 蛋区间：来自 `pets.breeding.variants[]`，按 id 前缀归属 + 比值校验（覆盖 60.4%，**待拍板**）
 
-- **结论**：三条候选路径实测都不可用：
-  1. `pets.breeding.pet_id` → `PET_EGG_CONF.pet_id`：298 条全部"命中"，但其中只有 **46/298** 的蛋名与精灵名一致。反例：`3002 水蓝蓝` 的 breeding 指向 `3002001`，蛋名是"迪莫（光系血脉）"；`3003 火花` 指向的蛋名是"迪莫"。
-  2. `pet_id // 1000 == sprite.id`：只对 **187/298** 成立（`3288 → 3029004`，`//1000 = 3029 ≠ 3288`）。
-  3. 按名字匹配：`egg.name` 精确命中精灵名 **808/1623 行**，但只覆盖 **167/1065** 只精灵（精灵名本身有 136 组重名）。
-- **因此**：**蛋预测的候选一律以 `egg_sample.hatched_sprite_id` 为准**（人工录入"这个蛋孵出了谁"）。`PET_EGG_CONF` 只作为"官方蛋重/蛋尺寸区间"的参考展示与输入合法性提示，**不建外键、不参与候选映射**。
-- **字段路径**：`BinData/PET_EGG_CONF.json → pet_id / name / weight_low / weight_high / height_low / height_high`
-- **关键反例（也证明它是"蛋"不是"成体"）**：
+- **结论（v1.3 修订，2026-10-27）**：蛋区间不在 `PET_EGG_CONF`，而在 `pets/{id}.json → breeding.variants[]`；归属规则两条：
+  1. **id 前缀**：`variant.id DIV 1000 = sprite.id`（7 位，如 `3014001`）或 `DIV 10000 = sprite.id`（8 位，如 `30140001`）；
+  2. **比值校验**：`weight_min ≈ 0.35 × body_weight_min` 且 `weight_max ≈ 0.40 × body_weight_max`（±1%）；
+  3. **名字字段不可信**，不得用于归属（`breeding.pet_id` 与名字 252/298 不符的老结论仍成立）。
+- **实测覆盖率（`tools/probe_egg_range.py`，2026-10-27）**：
+  - 有 `variants` 的精灵 **298/1065**，原始区间 **3690 条**；
+  - 前缀命中 **609 条 / 219 只**；比值命中 1430 条；**两者交集 517 条 / 180 只 = 60.4%**；
+  - 去重后每个被覆盖精灵**恰好 1 条**区间 → `sprite_egg_range` 预计 **180 行**（不是 3690）；
+  - 前缀命中区间里 `weight_min/body_min` 的 **p50 = 0.350**、`weight_max/body_max` 的 **p50 = 0.400**，模式很强；但 **22 条明显坏值**（比值 < 0.2，如 3009 恶魔狼 `1..10 g`）。
+- **冲突样例**（前缀与比值不一致，完整 12 条见脚本输出）：
+  - `3002`（水蓝蓝）`variant 3002001` 名字"迪莫（光系血脉）"，`998–1360 g`，max 比值 **0.809** → 不是它的区间；
+  - `3008`（赤毛鸡仔）`variant 91000067` 等 8 条同名同值，前缀不匹配但比值精确 1.000 → 归属规则漏掉了这批"9 亿段" id。
+- **结论状态**：**覆盖率 60.4% < 工程方案 §4.6 的 95% 门槛 → 按约定停下报数，不自行放宽规则**。`sprite_egg_range` 是否入库、按哪种口径，见 `DECISIONS.md` D-018（待拍板）。
+- **三枚实蛋复算（阿米亚特 3014，2026-10-27）**：区间 `13.475–19.680 kg / 24–33 cm`，成体 `38.5–49.2 kg / 57–79 cm`
 
-| 精灵 | 蛋重 g | 蛋尺寸 cm | 成体体重 g（PETBASE） | 成体身高 cm |
-|---|---|---|---|---|
-| 喵喵 3001 | 1267–1840 | 23–31 | 3620–4600 | 53–75 |
-| 水蓝蓝 3002 | 998–1360 | 19–27 | 2850–4205 | 45–65 |
-| 迪莫 3004 | 2660–3400 | 23–29 | 5500–7000 | 54–78 |
+| 蛋重 kg | 蛋尺寸 cm | t | 预测成体重 kg | 实测 kg | 预测身高 cm | 奖牌 |
+|---|---|---|---|---|---|---|
+| 19.577 | 33 | 98.340% | 49.022 | 49.02 | 32.85 | big |
+| 19.618 | 33 | 99.001% | 49.093 | 49.09 | 32.91 | big |
+| 19.678 | 33 | 99.968% | 49.197 | 49.20 | 33.00 | big |
 
-- **复现**：`py -3.12 -X utf8 tools/probe_p3.py QF`
+- **字段路径**：`pets/{id}.json → breeding.variants[].id / weight_low / weight_high / height_low / height_high / hatch_data`
+- **复现**：`py -3.12 -X utf8 tools/probe_egg_range.py`
 
 ```
-pets 有 breeding.pet_id=298/1065 ; 命中 PET_EGG=298 ; PET_EGG 未被引用=1401
-//1000 公式成立=187/298
-breeding.pet_id 对应的 egg.name == sprite 名: 46/298
-egg.name 精确命中精灵名: 808/1623 行 ; 覆盖精灵=167/1065
+有 variants 的精灵=298/1065 ; 区间总数=3690
+variant 级: total=3690 P1=391 P2=218 P(并)=609 R=1430 P且R=517
+sprite 级 : 有variants=298 P1=219 P2=218 P(并)=219 P且R=180 (60.4%)
+prefix distinct ranges=219 ; P∩R distinct ranges=180
 ```
 
 ### Q-G 技能 id 空间：同一空间，530 个技能 100% 命中 `SKILL_CONF`
@@ -155,7 +163,7 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 
 ---
 
-## 二、字段映射矩阵（七张表逐列）
+## 二、字段映射矩阵（八张表逐列；v1.3 增补 sprite_egg_range / egg_case）
 
 > 列含义：**可空** N/Y；**证据** 是实测行数或样例，均由 `tools/probe_p3.py` 的对应小节产出（`C`/`QA`…`QJ`/`QT`）。
 > 约定：`NULLIF(TRIM(x),'')`；布尔 → `0/1`；克 → kg 一律 `ROUND(x/1000, 3)`。
@@ -256,22 +264,37 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 - **行数拆解**：8211（level）+ 9035（stone）+ 2866（223 只精灵的 pool 兜底）= **20112**
 - **不入库**：血脉技能（18 列、10044 条）与 `legendary_skill`（14 条）。理由：同一只精灵在不同血脉下可学不同技能，`(sprite_id, move_id)` 无法表达"哪个血脉"，需要 `bloodline` 列/表，属可选扩展。
 
-### 2.7 `egg_sample`（蛋样本）— 自建，首批 300–500 行
+### 2.7 `sprite_egg_range`（蛋区间，1 精灵 : N）— 归属后预计 180 行
 
 | 目标列 | 类型 | 可空 | 源 | 转换规则 | 证据 |
 |---|---|---|---|---|---|
-| `id` | BIGINT UNSIGNED AUTO_INCREMENT | N | 自建 | — | — |
-| `weight` | DECIMAL(6,3) | N | 人工录入 | 页面单位 kg | 官方蛋重跨度 0.001–280 kg（中位 1.70、P90 13.37、仅 3 条 >100） |
-| `size` | DECIMAL(5,1) | N | 人工录入 | 页面单位 cm | 官方蛋尺寸 1–110 cm（中位 27） |
-| `hatched_sprite_id` | INT UNSIGNED | N | 人工录入 | 直接存 `sprite.id` | Q-F 结论：只认这个 |
-| `recorded_at` | DATE | N | 人工录入 | 默认当天 | — |
-| `source` | ENUM('manual','upload') | N | 自建 | 默认 `manual` | — |
-| `weight_bin` | DECIMAL(6,3) GENERATED STORED | N | 派生 | `FLOOR(weight/0.25)*0.25` | 0.25 kg 步长 |
-| `size_bin` | DECIMAL(5,1) GENERATED STORED | N | 派生 | `FLOOR(size/0.5)*0.5` | 0.5 cm 步长 |
+| `id` | BIGINT UNSIGNED AI | N | 自建 | — | — |
+| `sprite_id` | INT UNSIGNED | N | `pets/{id}.json` | 当前文件 id | 归属规则见 Q-F |
+| `variant_id` | INT UNSIGNED | N | `breeding.variants[].id` | 直取，唯一 | 7 位/8 位两种前缀 |
+| `weight_min` | DECIMAL(7,3) | N | `variants[].weight_low` | ÷1000（克→kg） | 13.475 |
+| `weight_max` | DECIMAL(7,3) | N | `variants[].weight_high` | ÷1000 | 19.680 |
+| `height_min` | DECIMAL(6,1) | N | `variants[].height_low` | cm 原样 | 24 |
+| `height_max` | DECIMAL(6,1) | N | `variants[].height_high` | cm 原样 | 33 |
+| `hatch_seconds` | INT UNSIGNED | Y | `variants[].hatch_data` | 秒，原样 | 28800 |
 
-- **主键** `(id)`；**外键** `hatched_sprite_id → sprite.id`；**索引** `(weight_bin, size_bin)`、`(hatched_sprite_id)`
-- **CHECK** `weight > 0`、`size > 0`（只写下界，**不写上限**：官方区间最大 280 kg / 110 cm，硬上限会误杀合法值；`weight > 100` 的录入交给 `dbcheck.py` 出数据质量清单人工复核）
-- **不做** `PET_EGG_CONF` 外键（Q-F）
+- **主键** `(id)`；**唯一** `(variant_id)`；**外键** `sprite_id → sprite.id`；**索引** `(sprite_id)`、`(weight_min, weight_max)`
+- **CHECK** `weight_min > 0 AND weight_max >= weight_min`、`height_min > 0 AND height_max >= height_min`
+- **归属状态**：前缀 + 比值交集只覆盖 **180/298 只（60.4%）**，低于 95% 门槛 → 是否入库待 D-018 拍板；**不入库 `PET_EGG_CONF`**（Q-F）
+
+### 2.8 `egg_case`（蛋反解回归用例）— 3 行，手写
+
+| 目标列 | 类型 | 可空 | 源 | 转换规则 | 证据 |
+|---|---|---|---|---|---|
+| `id` | BIGINT UNSIGNED AI | N | 自建 | — | — |
+| `weight_kg` | DECIMAL(7,3) | N | 实测 | 19.577 / 19.618 / 19.678 | 2026-10-27 |
+| `size_cm` | DECIMAL(6,1) | N | 实测 | 33 | 同上 |
+| `hatched_sprite_id` | INT UNSIGNED | N | 实测 | 3014（阿米亚特） | 同上 |
+| `expected_medal` | ENUM('big','small','none') | N | 实测 | `big` ×3 | 同上 |
+| `note` | VARCHAR(64) | Y | 自建 | 实测批次/截图编号 | — |
+| `recorded_at` | DATE | N | 自建 | 2026-10-27 | — |
+
+- **主键** `(id)`；**外键** `hatched_sprite_id → sprite.id`；**CHECK** `weight_kg > 0`、`size_cm > 0`
+- **语义**：这是"回归断言集"，不是训练集，**不参与任何预测**；三枚数字不许改（词包红线）
 
 ---
 
@@ -284,7 +307,7 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 | 3 | `moves.json` 当技能表 | 475 条、id 1–3643，与 `SKILL_CONF` **交集 0**；搜"偷袭"无结果（真实 id 是 7020490） | 弃用 |
 | 4 | `ATTRIBUTE_CONF` 当"元素属性配置" | 86 条字段是 `attribute / attribute_name / attribute_icon / attr_ui_type`，值是"生命/攻击…"，**不是元素属性**，也没有 `id` 字段 | 弃用（元素属性只用 `types.json`） |
 | 5 | `PET_CONF` 当精灵表主源 | 6708 行只有 5 个字段，798 个 `base_id`，2 行缺 `base_id`；无属性、无种族值 | 不入库 |
-| 6 | `PET_EGG_CONF.pet_id` 当 sprite 外键 | `breeding.pet_id` 命中 298 条但 252 条名字不符；`//1000` 只对 187/298 成立 | 不建外键（Q-F） |
+| 6 | `PET_EGG_CONF` 当蛋区间源 | 与 `pets.breeding.variants` 数值不一致（v1.3 C12）；`pet_id` 与 sprite 无可靠对应（298 命中但 252 名字不符） | 蛋区间改用 `variants[]`，`PET_EGG_CONF` 只作交叉校验 |
 | 7 | `PET_HANDBOOK.id` 当图鉴编号 | 347 条，只覆盖 505/1065；与 `pictorial_book_id` 不同空间 | 只作可选描述 |
 | 8 | `PetSkillIndex.json` 当学习面源 | 只有 `{id,name,move_category,type_label}`，**没有学习等级**、没有"升级/技能石"区分 | 只当索引校验（530/530 一致） |
 | 9 | `LocalizationStrings` 当中文来源 | 745 个 BinData 文件里**全部为空对象** | 中文名一律取 `pets.localized.zh` / `types.localized.zh` |
@@ -294,19 +317,21 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 
 ## 四、给 P4 的输入
 
-### 4.1 七张表列级草案（P4 直接照此写 DDL）
+### 4.1 八张表列级草案（P4 v1.3）
 
 | 表 | 行数（预计） | 主键 | 外键 | 关键约束/索引 |
 |---|---|---|---|---|
-| `sprite` | 1065 | `id` | `family_id→family`、`attr1_id/attr2_id→type` | CHECK 3 条；索引 (attr1_id)(attr2_id)(display_name)(name)(handbook_no) |
-| `family` | 508 | `id` | `root_sprite_id→sprite` | UNIQUE(root_sprite_id) |
-| `evolution` | 470 | `(from_sprite_id,to_sprite_id)` | 两列 → `sprite` | 索引 (to_sprite_id) |
-| `type` | 20 | `id` | — | `is_filterable` 排除 19/20 |
+| `sprite` | 1065 | `id` | `family_id→family`、`attr1_id/attr2_id→type` | CHECK 5 条；**`stat_total` STORED 生成列**；索引 (attr1_id)(attr2_id)(display_name)(family_id)(handbook_no) |
+| `family` | 508 | `id` | — | 根用 `MIN(sprite.id)` 推导（无 root 列） |
+| `evolution` | 470 | `(from_sprite_id,to_sprite_id)` | 两列 → `sprite` | CHECK 非自环；索引 (to_sprite_id) |
+| `type` | 20 | `id` | — | `is_filterable` 排除 19/20；`sort_order` 唯一 |
 | `move` | 530 | `id` | `type_id→type` | 索引 (name)(type_id) |
 | `sprite_move` | 20112 | `(sprite_id,move_id,learn_method)` | `sprite_id→sprite`、`move_id→move` | CHECK 双向；索引 (sprite_id,learn_method)(move_id,learn_method) |
-| `egg_sample` | 300–500 | `id` | `hatched_sprite_id→sprite` | 2 个生成列 + CHECK 1 条 + 复合索引 |
+| `sprite_egg_range` | **180**（归属后；原始 3690） | `id` | `sprite_id→sprite` | UNIQUE(variant_id)；CHECK 2 条；索引 (weight_min,weight_max) |
+| `egg_case` | **3** | `id` | `hatched_sprite_id→sprite` | CHECK 2 条；3 条实测回归用例 |
 
-合计 **22705 行**（不含 `egg_sample` 的可变部分）：1065 + 508 + 470 + 20 + 530 + 20112。
+合计 **22888 行**：1065 + 508 + 470 + 20 + 530 + 20112 + 180 + 3。
+视图 3 个：`v_medal_threshold`（成体奖牌）、`v_egg_medal`（蛋重口径奖牌）、`v_skill_breadth`（技能广度，HAVING 落点）。
 
 ### 4.2 三个待定项 —— ✅ 2026-10-26 已拍板（全部方案 A）
 
@@ -322,8 +347,9 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 2. 形态是独立 sprite 行：`base_name + form_name`，普通形态 `form_name IS NULL`，另存 `display_name` 供搜索。
 3. `attr1_id/attr2_id` 引用 `type.id`（`types.json` 空间）；**禁止** `PETBASE.unit_type`（另一套编号：草=3/火=4/水=5…）。
 4. 奖牌区间的两列取 `PETBASE.weight_low/high ÷1000`；**禁止**用 `PET_EGG_CONF`。
-5. `egg_sample.weight_bin/size_bin` 用 STORED 生成列 + DECIMAL 精确运算，禁用 FLOAT。
-6. 布尔统一 `TINYINT(1)`；`NULLIF(TRIM(x),'')` 统一处理空串。
+5. `sprite_egg_range` 的区间取 `breeding.variants[]`（÷1000），归属规则见 Q-F；**禁止**把蛋区间塞回 `sprite` 的 JSON 列。
+6. **`sprite.stat_total` 是 STORED 生成列**（6 项种族值求和），手工 UPDATE 会报错；分箱列已随 `egg_sample` 一起废弃。
+7. 布尔统一 `TINYINT(1)`；`NULLIF(TRIM(x),'')` 统一处理空串。
 
 ---
 
@@ -331,12 +357,13 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 
 | # | 事项 | 谁 | 说明 |
 |---|---|---|---|
-| 1 | `.env` 不存在 | 你 | P7 前必须建（`.env.example` 已就位）；密码不要贴进对话 |
-| 2 | ~~`data/selected/` 只有 `.gitkeep`~~ | — | ✅ 2026-10-26 已落地：9 个文件 / 11.5 MB + `docs/selected-sha256.csv` |
-| 3 | MySQL 服务/连接确认 | 你 | `Get-Service MySQL84`、`mysql -u roco -p -e "SELECT VERSION()"` |
-| 4 | 血脉技能 / 赛季 / 克制矩阵 | 待定 | 见 4.2（血脉）、D-029 口径（赛季取消）、克制矩阵属可选扩展 |
-| 5 | P8 单选排序口径（A,B,D vs B,A,D） | 你 | ✅ 已拍板 A（保 A,B,D），实现特例见 `DECISIONS` D-008；P8 用造数据验证 |
-| 6 | 蛋样本首批录入 | 你（游戏内） | 目标 300–500 条；格式在 P6 建 `tools/seed_egg_samples.csv` 时定 |
+| 1 | `.env` | — | ✅ 2026-10-26 已建（本地，gitignore） |
+| 2 | ~~`data/selected/`~~ | — | ✅ 已落地：9 个文件 / 11.5 MB + `docs/selected-sha256.csv` |
+| 3 | MySQL 连接 | — | ✅ 8.4.9 已连通（`roco` / `roco_test`） |
+| 4 | 血脉技能 / 赛季 / 克制矩阵 | 待定 | 见 4.2（血脉）、赛季已取消、克制矩阵属可选扩展 |
+| 5 | P8 单选排序口径 | — | ✅ D-008 拍板 A（保 `A,B,D`） |
+| 6 | **蛋区间归属覆盖率 60.4% < 95%** | **你** | **D-018 待拍板**：A 只入 180 条干净区间 / B 入 219 条（前缀命中、比值仅作 QC）/ C 跳过归属，蛋反解只服务已知区间 |
+| 7 | ~~手工蛋样本采集~~ | — | ✅ v1.3 取消（C13），改 `egg_case` 3 条回归用例 |
 
 ---
 
@@ -345,7 +372,7 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 | 验收项（来自 P3 词包） | 落点 | 自检 |
 |---|---|---|
 | Q-A ~ Q-G 七问全部有结论，没有"存在/可能" | §一（每条四件套） | ✅ |
-| 映射矩阵七张表每列都有源路径或标"自建" | §二（7 张表，70+ 列） | ✅ |
+| 映射矩阵每列都有源路径或标"自建" | §二（8 张表，80+ 列） | ✅ |
 | 取舍清单 ≥4 条、每条带反例 | §三（10 条，均有实测反例） | ✅ |
 | 任意抽 3 个数字能复制命令跑出同样结果 | `tools/probe_p3.py`（12 个小节） | ✅ |
 | 没有大段 JSON 原文 | 脚本只打印统计与单行样例 | ✅ |

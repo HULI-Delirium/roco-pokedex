@@ -93,7 +93,8 @@ sha256 清单见 `docs/selected-sha256.csv`。导入与答辩统一用这份快�
 | `evolution` | `pets/*.json` | `evolves_from_id`（470 边）+ `evolution_tree` 的 `evolution_conditions` |
 | `move` | `pets` 内嵌技能对象 | 530 个；`SKILL_CONF` 只做交叉校验，`moves.json` 不可用 |
 | `sprite_move` | `LEVEL_SKILL_CONF` + `pets` | `level[]`(level)、`machine_skill_group[]`(stone)、无 `LEVEL_SKILL` 的 223 只用 `move_pool`(pool) |
-| `egg_sample` | 自建 | 手工录入，`weight_bin`/`size_bin` 为生成列；只认 `hatched_sprite_id` |
+| `egg_case` | 自建（实测） | **v1.3**：3 条实蛋回归用例（阿米亚特 3014），不是训练集 |
+| `sprite_egg_range` | `pets/{id}.json → breeding.variants[]` | **v1.3 新增**：1 精灵 : N 蛋区间；归属规则见 §6 |
 
 ## 5. 被推翻的旧结论
 
@@ -104,9 +105,46 @@ sha256 清单见 `docs/selected-sha256.csv`。导入与答辩统一用这份快�
 | BinData 共 676 个文件 | ❌ 实际 745 个 json（+18 个分类 md） |
 | `PETBASE_CONF` 约 1015 条 | ⚠ **（10-26 更正）** `tables/` 与 `BinData/` 都是 **1065** 条且逐条相同；旧文写的"BinData 约 2000"是错的 |
 | ⚠ **（10-26 新增）** `PET_EGG_CONF` 的 weight 是"精灵体重"、可作奖牌 2% 基数 | ❌ 它是**蛋重/蛋尺寸**；奖牌区间取 `PETBASE.weight_low/high`（成体） |
-| ⚠ **（10-26 新增）** `PET_EGG_CONF.pet_id` 与 sprite 一一对应 | ❌ `breeding.pet_id` 仅 46/298 名称一致；蛋预测只认 `egg_sample.hatched_sprite_id` |
+| ⚠ **（10-26 新增）** `PET_EGG_CONF.pet_id` 与 sprite 一一对应 | ❌ `breeding.pet_id` 仅 46/298 名称一致；v1.3 改用 `breeding.variants[]` + 前缀/比值归属（§6） |
 | 属性展示顺序需自建 `type_order.sql` | ⚠️ `types.json` 的 id 序（普通→草→火→水…）**不是**产品序（水、火、草、地、萌…），仍需自建 |
 | 「6 个必答口径问题」 | ➕ 实际是 7 个（Q-A…Q-G），已全部在 `docs/02-data-dictionary.md` 裁决 |
+| ⚠ **（10-27 新增）** 蛋样本可手工积累 300–500 条 | ❌ 育种蛋种族已知、未知蛋无配对、孵化耗时不现实 → v1.3 取消，改 3 条回归用例 |
+
+## 6. 蛋区间（2026-10-27 新增）
+
+**提取脚本**：`tools/probe_egg_range.py`（只读，打印结论）。
+
+**来源**：`pets/{id}.json → breeding.variants[]`，字段 `id / weight_low / weight_high / height_low / height_high / hatch_data`；`PET_EGG_CONF` 不是蛋区间源（数值与实测不符）。
+
+**归属规则**：
+
+1. `variant.id DIV 1000 = sprite.id`（7 位）或 `DIV 10000 = sprite.id`（8 位）；
+2. `weight_min ≈ 0.35 × body_weight_min`、`weight_max ≈ 0.40 × body_weight_max`（±1%）；
+3. 名字字段不可信，不参与归属。
+
+**覆盖率（实测）**：
+
+| 指标 | 数值 |
+|---|---|
+| 有 `variants` 的精灵 | 298 / 1065 |
+| 原始区间条数 | 3690 |
+| 前缀命中（条 / 只） | 609 / 219 |
+| 比值命中（条） | 1430 |
+| 前缀 ∧ 比值（条 / 只） | 517 / 180（**60.4%**） |
+| 去重后（每只 1 条） | **180** |
+| 明显坏值（比值 <0.2） | 22（如 3009 恶魔狼 `1..10 g`） |
+
+**三枚实蛋对照（阿米亚特 3014）**：蛋区间 `13.475–19.680 kg / 24–33 cm`，成体 `38.5–49.2 kg / 57–79 cm`。
+
+| 蛋重 | 蛋尺寸 | t | 预测成体重 | 实测 | 预测身高 | 奖牌 |
+|---|---|---|---|---|---|---|
+| 19.577 | 33 | 98.340% | 49.022 | 49.02 | 32.85 | big |
+| 19.618 | 33 | 99.001% | 49.093 | 49.09 | 32.91 | big |
+| 19.678 | 33 | 99.968% | 49.197 | 49.20 | 33.00 | big |
+
+> 由成体反算的 t 与由蛋算出的 t 差 ≤0.032 个百分点，可用两侧 0.01 kg 显示取整解释；尺寸预测 32.85/32.91/33.00 全部显示 33 → 顶部无分辨率，尺寸只做弱确认。
+
+**结论**：覆盖率 60.4% < 95% 门槛，按工程方案 §4.6 停下报数，口径待 `DECISIONS` D-018 拍板（A 180 条 / B 219 条）。
 
 ---
 
