@@ -83,7 +83,7 @@ checks（8 条）violations 全 0
 中文抽样：
 
 ```text
-[精灵] 3081 | 治愈兔 | attr1=3 attr2=14 | stat_total=358
+[精灵] 3081 | 治愈兔 | 火 | 萌 | stat_total=358   （dbcheck 直接 join type 出中文名，避免口述错配）
 [技能] 7020490 | 偷袭 | type=1 | cost=3 | power=85
 [学习面] 3049 白发懒人 level 47 / 3090 火尾瓦特 level 46 / 3091 火尾战士 level 46 …
 ```

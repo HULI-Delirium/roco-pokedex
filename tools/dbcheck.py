@@ -61,8 +61,10 @@ def main(argv: list[str]) -> int:
 
         print('== 中文抽样（防乱码）==')
         samples = [
-            ("精灵", "SELECT id, display_name, attr1_id, attr2_id, stat_total FROM sprite "
-                     "WHERE display_name LIKE '%%治愈兔%%' ORDER BY id LIMIT 3"),
+            ("精灵", "SELECT s.id, s.display_name, t1.name AS attr1, t2.name AS attr2, s.stat_total "
+                     "FROM sprite s JOIN type t1 ON t1.id = s.attr1_id "
+                     "LEFT JOIN type t2 ON t2.id = s.attr2_id "
+                     "WHERE s.display_name LIKE '%%治愈兔%%' ORDER BY s.id LIMIT 3"),
             ("技能", "SELECT id, name, type_id, cost, power FROM move WHERE name = '偷袭'"),
             ("学习面", "SELECT sm.sprite_id, s.display_name, sm.learn_method, sm.learn_level "
                        "FROM sprite_move sm JOIN sprite s ON s.id = sm.sprite_id "
