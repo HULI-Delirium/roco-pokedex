@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Generic, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 T = TypeVar('T')
 
@@ -62,3 +62,96 @@ class SpritePage(BaseModel):
     page: int
     size: int
     groups: list[TierGroup]
+
+
+class StatBlock(BaseModel):
+    hp: int
+    phy_atk: int
+    phy_def: int
+    mag_atk: int
+    mag_def: int
+    spd: int
+    total: int
+
+
+class FamilyRef(BaseModel):
+    id: int
+    name: str
+
+
+class EvolutionEdge(BaseModel):
+    id: int
+    display_name: str
+    condition: str | None = None
+
+
+class EvolutionOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: list[EvolutionEdge] = Field(default_factory=list, alias='from')
+    to: list[EvolutionEdge] = Field(default_factory=list)
+
+
+class MoveItem(BaseModel):
+    id: int
+    name: str
+    type: TypeRef
+    category: str
+    cost: int
+    power: int | None = None
+    effect_desc: str
+
+
+class LevelMove(MoveItem):
+    level: int | None = None
+
+
+class MoveGroups(BaseModel):
+    level: list[LevelMove] = Field(default_factory=list)
+    stone: list[MoveItem] = Field(default_factory=list)
+    pool: list[MoveItem] = Field(default_factory=list)
+
+
+class MedalBlock(BaseModel):
+    big_min: float | None = None
+    small_max: float | None = None
+    basis: str = 'adult'
+
+
+class SpriteDetail(BaseModel):
+    id: int
+    display_name: str
+    base_name: str
+    form_name: str | None
+    types: list[TypeRef]
+    stats: StatBlock
+    family: FamilyRef
+    evolution: EvolutionOut
+    moves: MoveGroups
+    medal: MedalBlock
+    handbook_no: int | None = None
+    is_leader_form: bool = False
+    implemented: bool = True
+
+
+class LearnerItem(BaseModel):
+    sprite_id: int
+    display_name: str
+    family: str
+    handbook_no: int | None = None
+    level: int | None = None
+
+
+class LearnersOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    move: MoveItem
+    self_: list[LearnerItem] = Field(default_factory=list, alias='self')
+    stone: list[LearnerItem] = Field(default_factory=list)
+
+
+class MovePage(BaseModel):
+    items: list[MoveItem]
+    total: int
+    page: int
+    size: int

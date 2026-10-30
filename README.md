@@ -19,7 +19,7 @@
 | 3 | M1 设计 → `db/schema.sql`（v1.3）、`03-ER.md` | ✅ 2026-10-27（8 表 / 3 视图 / 12 CHECK，空库两跑零报错） |
 | 3b | `04-normalization.md` | ✅ 2026-10-30 |
 | 4–5 | M2 导入管线 + 后端骨架 | ✅ P6 导入（8 表）；✅ P7 后端骨架 + `docs/05-api.md` |
-| 6–7 | M3 四个核心查询 + M4 前端 | ✅ P8 属性分层筛选；⏳ P9–P11 |
+| 6–7 | M3 四个核心查询 + M4 前端 | ✅ P8 分层筛选 / P9 详情与反查；⏳ P10–P11 |
 | 8 | M5 验收与答辩材料 | ⏳ |
 
 数据已落地：`data/upstream/public/data`（BinData 745 json / pets 1065 / tables 12）；`data/selected/` 快照 9 个文件 + `docs/selected-sha256.csv`。

@@ -17,7 +17,8 @@
 | P7 后端骨架 | ✅ 2026-10-30 | `backend/`（FastAPI + SQLAlchemy 2 同步 + 统一错误体 + 分页封装）；`docs/05-api.md` 冻结 7 个路径；`pytest` 6 passed；`/health`、`/docs` 实测 200 |
 | 头像素材 | ✅ 2026-10-30 | `frontend/public/portraits/` 621 张 256px webp + manifest（D-019） |
 | P8 属性分层筛选 | ✅ 2026-10-30 | `db/queries/sprite_filter.sql`（单条 SQL）+ `/api/sprites`；pytest 4 条断言（火草 → A,B,C,D,E；单选火 → A,B,D）全绿；真实库选火+草 235 条（5/112/118） |
-| P9–P12 | ⬜ | 下一步 P9（详情 + 技能反查） |
+| P9 详情与技能反查 | ✅ 2026-10-30 | `/api/sprites/{id}`（3 次固定查询，5–8 ms）+ `/api/moves` + `/api/moves/{id}/learners`（EXISTS）；pytest 14 passed；偷袭 self 23 / stone 105 |
+| P10–P12 | ⬜ | 下一步 P10（蛋反解） |
 
 **v1.3 推翻/改写的关键结论**：
 

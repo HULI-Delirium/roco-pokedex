@@ -9,9 +9,9 @@
 | 0 | GET | `/health` | ✅ 已实现 |
 | 1 | GET | `/api/meta/types` | ✅ 已实现 |
 | 2 | GET | `/api/sprites` | ✅ P8 已实现（属性分层排序） |
-| 3 | GET | `/api/sprites/{id}` | 501（P9） |
-| 4 | GET | `/api/moves` | 501（P9） |
-| 5 | GET | `/api/moves/{id}/learners` | 501（P9） |
+| 3 | GET | `/api/sprites/{id}` | ✅ P9 已实现（固定 3 次查询） |
+| 4 | GET | `/api/moves` | ✅ P9 已实现 |
+| 5 | GET | `/api/moves/{id}/learners` | ✅ P9 已实现（EXISTS 半连接） |
 | 6 | POST | `/api/egg/solve` | 501（P10） |
 
 ---
@@ -71,7 +71,8 @@
   "types": [{"id":6,"name":"地"}],
   "stats": {"hp":60,"phy_atk":60,"phy_def":60,"mag_atk":60,"mag_def":60,"spd":60,"total":360},
   "family": {"id": 123, "name": "阿米亚特家族"},
-  "evolution": {"from": null, "to": [{"id":3015,"display_name":"…","condition":"等级达到 16 级"}]},
+  "evolution": {"from": [{"id":3013,"display_name":"…","condition":"等级达到 16 级"}],
+                  "to":   [{"id":3015,"display_name":"…","condition":"等级达到 16 级"}]},
   "moves": {"level":[{"id":7020360,"name":"抓挠","level":1}], "stone":[…], "pool":[…]},
   "medal": {"big_min":48.886,"small_max":38.714,"basis":"adult"}
 }
