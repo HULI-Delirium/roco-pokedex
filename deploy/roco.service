@@ -1,0 +1,21 @@
+[Unit]
+Description=Roco Pokedex (FastAPI + static frontend)
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=roco
+WorkingDirectory=/opt/roco-pokedex
+EnvironmentFile=/opt/roco-pokedex/.env
+# 只监听回环，由 Caddy/Nginx 对外提供 443
+ExecStart=/opt/roco-pokedex/.venv/bin/uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --workers 2
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

@@ -16,11 +16,12 @@
 |---|---|---|
 | 0 | 环境（MySQL 8.4.9 / Python 3.12.10 / Node 24.22.1） | ✅ 完成，见 `docs/00-facts.md` |
 | 2 | M0 数据勘察 → `01-data-inventory.md` + `02-data-dictionary.md` | ✅ 2026-10-26（P3），2026-10-27 按 v1.3 修订 Q-F |
-| 3 | M1 设计 → `db/schema.sql`（v1.3）、`03-ER.md` | ✅ 2026-10-27（8 表 / 3 视图 / 12 CHECK，空库两跑零报错） |
+| 3 | M1 设计 → `db/schema.sql`（v1.3）、`03-ER.md` | ✅ 2026-10-27（8 表 / 4 视图 / 12 CHECK，空库两跑零报错） |
 | 3b | `04-normalization.md` | ✅ 2026-10-30 |
 | 4–5 | M2 导入管线 + 后端骨架 | ✅ P6 导入（8 表）；✅ P7 后端骨架 + `docs/05-api.md` |
 | 6–7 | M3 四个核心查询 + M4 前端 | ✅ P8/P9/P10 + P11 四页（`npm run build` 通过） |
-| 8 | M5 验收与答辩材料 | ⏳ |
+| 8 | M5 验收与答辩材料 | ✅ 2026-10-30（`06-test-plan.md`、`08-defense.md`） |
+| 9 | 发布 | ✅ 生产模式已验证；上线见 `docs/10-deploy.md`（需自备服务器/域名） |
 
 数据已落地：`data/upstream/public/data`（BinData 745 json / pets 1065 / tables 12）；`data/selected/` 快照 9 个文件 + `docs/selected-sha256.csv`。
 
@@ -47,6 +48,17 @@ cd frontend ; npm install ; npm run dev
 ```
 
 打开 `http://127.0.0.1:5173`：图鉴 / 蛋反解 / 技能。后端接口文档在 `http://127.0.0.1:8000/docs`。
+
+## 发布成一个网页
+
+`npm run build` 后直接起 FastAPI 即可（同一端口同时提供网页与 API，无需 CORS）：
+
+```bash
+cd frontend && npm run build && cd ..
+py -3.12 -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
+```
+
+打开 `http://127.0.0.1:8000`。公网部署、域名与 HTTPS 见 [docs/10-deploy.md](docs/10-deploy.md)。
 
 ## 目录约定
 

@@ -1,0 +1,28 @@
+# Caddy 2 配置：自动申请/续期 Let's Encrypt 证书
+# 用法：把域名改成你的，放到 /etc/caddy/Caddyfile，然后 systemctl reload caddy
+#
+# DNS 先把 @ 和 www 的 A 记录指向服务器公网 IP；80/443 要在安全组放行。
+
+roco-dex.com, www.roco-dex.com {
+	encode zstd gzip
+
+	# 带 hash 的构建产物可以长缓存；头像文件名固定，用 7 天
+	@immutable path /assets/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	@portraits path /portraits/*
+	header @portraits Cache-Control "public, max-age=604800"
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	reverse_proxy 127.0.0.1:8000
+}
+
+# 旧域名 301 到主域名（可选）
+# roco-doogs.com, www.roco-doogs.com {
+# 	redir https://roco-dex.com{uri} permanent
+# }

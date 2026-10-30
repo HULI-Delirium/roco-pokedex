@@ -6,9 +6,14 @@
 """
 from __future__ import annotations
 
-from fastapi import FastAPI, Request
+import mimetypes
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -17,12 +22,15 @@ from .db import SessionLocal
 from .schemas import Health
 
 VERSION = '0.1.0'
+# Windows 的注册表经常缺 webp 映射，StaticFiles 会退化成 octet-stream
+mimetypes.add_type('image/webp', '.webp')
 
 app = FastAPI(
     title='洛克王国：世界 · 精灵数据平台 API',
     version=VERSION,
-    description='图鉴筛选 / 属性分层 / 蛋反解 / 技能学习面。P7 冻结契约，业务接口暂返回 501。',
+    description='图鉴筛选 / 属性分层 / 蛋反解 / 技能学习面。',
 )
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 STATUS_CODE_MAP = {
     400: 'BAD_REQUEST',
@@ -73,3 +81,25 @@ app.include_router(meta.router)
 app.include_router(sprites.router)
 app.include_router(moves.router)
 app.include_router(egg.router)
+
+# ---- 生产模式：同一个进程同时提供前端（frontend/dist）----
+# 开发时前端跑 Vite（5173）→ /api 代理到 8000；发布时先 npm run build，
+# 再由这里托管 dist，做到「一个域名、一个端口、无需 CORS」。
+DIST = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
+
+if (DIST / 'index.html').exists():
+    if (DIST / 'assets').exists():
+        app.mount('/assets', StaticFiles(directory=DIST / 'assets'), name='assets')
+    if (DIST / 'portraits').exists():
+        app.mount('/portraits', StaticFiles(directory=DIST / 'portraits'), name='portraits')
+
+    @app.get('/{full_path:path}', include_in_schema=False)
+    def spa(full_path: str) -> FileResponse:
+        """history 路由回退：/sprites/3014、/egg 等直接访问也能拿到 index.html。"""
+        if full_path == 'api' or full_path.startswith('api/'):
+            raise HTTPException(status_code=404, detail='接口不存在')
+        target = (DIST / full_path).resolve()
+        if full_path and target.is_file() and DIST.resolve() in target.parents:
+            return FileResponse(target)
+        return FileResponse(DIST / 'index.html')
+

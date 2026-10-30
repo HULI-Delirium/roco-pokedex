@@ -1,17 +1,19 @@
 # -*- coding: utf-8 -*-
 """P12 前端交互手测（Playwright + 本机 Edge，无需下载浏览器）。
 
-前置：后端 :8000、前端 :5173 已启动。
+前置：已启动站点。开发模式用 5173（Vite），生产模式用 8000（FastAPI 托管 dist）。
+环境变量 ROCO_BASE 可覆盖，默认 http://127.0.0.1:5173。
 用法：py -3.12 -X utf8 tools/ui_test.py
 输出：docs/screens/06-third-chip.png + 逐条 PASS/FAIL
 """
 from __future__ import annotations
 
+import os
 import sys
 
 from playwright.sync_api import sync_playwright
 
-BASE = 'http://127.0.0.1:5173'
+BASE = os.environ.get('ROCO_BASE', 'http://127.0.0.1:5173')
 SHOT = r'docs\screens\06-third-chip.png'
 
 results: list[tuple[str, bool, str]] = []
@@ -26,11 +28,11 @@ def main() -> int:
         browser = p.chromium.launch(channel='msedge', headless=True)
         page = browser.new_page(viewport={'width': 1440, 'height': 1100})
 
-        # 1. 图鉴默认：613 只，无未实装
+        # 1. 图鉴默认：605 只，无未实装
         page.goto(BASE + '/', wait_until='networkidle')
         page.wait_for_selector('.card')
         total_text = page.inner_text('p.muted')
-        check('默认列表只含已实装', '共 613 只' in total_text, total_text)
+        check('默认列表只含已实装', '共 605 只' in total_text, total_text)
         check('无“只看已实装”开关', page.locator('input[type=checkbox]').count() == 0)
 
         # 2. 连点 火 → 草 → 水：第 3 个应剔除第 1 个，最终生效 草+水
