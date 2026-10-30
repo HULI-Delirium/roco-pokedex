@@ -52,6 +52,31 @@ def _dec(v: str) -> Decimal:
     return Decimal(v)
 
 
+def _apply_sprite_delete(cur, rows: list[dict]) -> int:
+    """删除精灵（默认只允许删 stat_total=0 的占位；确需删除有数据的需 force=1）。"""
+    for i, r in enumerate(rows, 1):
+        _need(r, 'sprite_id')
+        sid = int(r['sprite_id'])
+        cur.execute('SELECT stat_total FROM sprite WHERE id = %s', (sid,))
+        hit = cur.fetchone()
+        if not hit:
+            raise ValueError('sprite_delete 第 %d 行：sprite %s 不存在' % (i, sid))
+        if int(hit['stat_total']) != 0 and r.get('force') != '1':
+            raise ValueError('sprite_delete 第 %d 行：sprite %s 的 stat_total=%s，拒绝删除（确需删除请 force=1）'
+                             % (i, sid, hit['stat_total']))
+        for sql, params in (
+            ('DELETE FROM sprite_move WHERE sprite_id = %s', (sid,)),
+            ('DELETE FROM evolution WHERE from_sprite_id = %s OR to_sprite_id = %s', (sid, sid)),
+            ('DELETE FROM sprite_egg_range WHERE sprite_id = %s', (sid,)),
+            ('DELETE FROM egg_case WHERE hatched_sprite_id = %s', (sid,)),
+        ):
+            cur.execute(sql, params)
+        cur.execute('DELETE FROM sprite WHERE id = %s', (sid,))
+        if cur.rowcount != 1:
+            raise ValueError('sprite_delete 第 %d 行：删除 sprite %s 影响 %d 行' % (i, sid, cur.rowcount))
+    return len(rows)
+
+
 def _apply_move_new(cur, rows: list[dict]) -> int:
     sql = ('INSERT INTO move (id,name,type_id,category,cost,power,effect_desc) '
            'VALUES (%s,%s,%s,%s,%s,%s,%s)')
@@ -227,6 +252,7 @@ def apply_all(conn, override_dir: str = OVERRIDES, verbose: bool = True) -> dict
     """在已有 base 数据的连接上重放覆盖层（不 commit，由调用方统一提交）。"""
     cur = conn.cursor(pymysql.cursors.DictCursor)
     plan = [
+        ('sprite_delete', 'sprite_delete.csv', _apply_sprite_delete),
         ('move_new', 'move_new.csv', _apply_move_new),
         ('sprite_new', 'sprite_new.csv', _apply_sprite_new),
         ('sprite_patch', 'sprite_patch.csv', _apply_sprite_patch),

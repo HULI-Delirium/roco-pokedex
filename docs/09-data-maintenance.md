@@ -53,7 +53,12 @@
 - `sprite_move_patch.csv`：`add` / `remove`；`learn_method` 三选一（level/stone/pool）。
 - `level` 必须带 `learn_level`，`stone`/`pool` 必须留空——CHECK 会拒绝不合法组合。
 
-### 3.4 新增精灵
+### 3.4 删除占位/重复精灵
+- `sprite_delete.csv`：`sprite_id,force,source,recorded_at`；默认只删 `stat_total=0`，`force=1` 才删有数据的。
+- 连带清 `sprite_move` / `evolution`（双向）/ `sprite_egg_range` / `egg_case`。
+- 注意：**同名最终形态可能是不同实体**（不同分支进化的种族值不同），不要按名字合并，只删 0 数据占位。
+
+### 3.5 新增精灵
 1. 若带新技能 → `move_new.csv`；
 2. `sprite_new.csv` 一行（`family_name` 不存在会自动建家族）；
 3. 学习面 → `sprite_move_patch.csv`；

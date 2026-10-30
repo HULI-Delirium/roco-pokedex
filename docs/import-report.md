@@ -12,14 +12,14 @@
 |---|---|---|---|---|---|
 | `type` | `db/seed/type_order.sql`（源自 `types.json` 19 条） | 20 | 20 | 0 | 19 条元素属性 + 补充 `20/未知`（8 条非精灵占位用） |
 | `family` | `pets.evolution_tree` 并查集（1065 只） | 508 | 508 | 0 | 由并查集推导，非独立源文件 |
-| `sprite` | `pets/{id}.json` ×1065 | 1065 | 1065 | 0 | 全量入，含 452 只未实装与 8 条非精灵占位（D-009） |
+| `sprite` | `pets/{id}.json` ×1065 | 1065 | **1057** | **−8** | 全量入，再删 8 条 0 种族值占位（D-024）；含 452 只未实装 |
 | `move` | `pets` 内嵌技能对象（并集） | 530 | 530 | 0 | `move_pool` ∪ `move_stones` |
-| `evolution` | `pets.evolves_from_id` | 470 | 470 | 0 | 127 条无条件文本 → NULL；另按 D-021 过滤 1198 条材料条件（1114 条「消耗」+ 84 条「需准备…材料」） |
-| `sprite_move` | `LEVEL_SKILL_CONF` + `pets` | 20112（原始） | **20083** | **−29** | 64 个 `LEVEL_SKILL` id 不属于任何 sprite（如 3220–3224、20001…），其 `level[]` 行共 29 条被跳过；`stone` 9035 与 `pool` 2866 均无差异 |
+| `evolution` | `pets.evolves_from_id` | 470 | **463** | **−7** | D-021 过滤 1198 条材料条件；D-024 删 8 个占位连带删 7 条边 |
+| `sprite_move` | `LEVEL_SKILL_CONF` + `pets` | 20112（原始） | **19991** | **−121** | 64 个孤儿 `LEVEL_SKILL` id 跳过 29 条；D-024 删占位连带删 92 条 pool |
 | `sprite_egg_range` | `pets.breeding.variants[]` | 3690（原始） | **219** | **−3471** | 见 §2：前缀归属 609 条 → 去重 390 条 7/8 位重复 → 219 条；3081 条跨精灵污染被排除 |
 | `egg_case` | 手写（2026-10-27 实测） | 3 | 3 | 0 | 不是训练集，不参与预测（D-017） |
 
-`sprite_move` 拆分：`level` **8182**（原始 8211 −29）+ `stone` 9035 + `pool` 2866 = 20083。
+`sprite_move` 拆分：`level` **8182**（原始 8211 −29）+ `stone` 9035 + `pool` **2774** = 19991。
 
 ---
 
@@ -61,8 +61,8 @@
 连续执行两次 `import_all.py`：
 
 ```text
-第 1 次：family 508 / sprite 1065 / move 530 / evolution 470 / sprite_move 20083 / sprite_egg_range 219 / egg_case 3
-第 2 次：family 508 / sprite 1065 / move 530 / evolution 470 / sprite_move 20083 / sprite_egg_range 219 / egg_case 3
+第 1 次：family 508 / sprite 1057 / move 530 / evolution 463 / sprite_move 19991 / sprite_egg_range 219 / egg_case 3
+第 2 次：family 508 / sprite 1057 / move 530 / evolution 463 / sprite_move 19991 / sprite_egg_range 219 / egg_case 3
 ```
 
 实现：单事务内「子表→父表 DELETE，父表→子表 INSERT」；不使用 `REPLACE`（会先删后插、级联触发，且掩盖外键错误）。
@@ -72,8 +72,8 @@
 ## 4. 导入后自检（`tools/dbcheck.py`）
 
 ```text
-type 20 | family 508 | sprite 1065 | move 530 | evolution 470
-sprite_move 20083 | sprite_egg_range 219 | egg_case 3
+type 20 | family 508 | sprite 1057 | move 530 | evolution 463
+sprite_move 19991 | sprite_egg_range 219 | egg_case 3
 
 checks（8 条）violations 全 0
 外键孤儿（7 条）全 0
@@ -107,7 +107,7 @@ ERROR 3819 (HY000): Check constraint 'chk_ser_height' is violated.
 
 ## 5. 耗时与遗留
 
-- 构建数据集 0.7 s，写库 0.7 s（本机，1065 sprite + 20k 中间表）。
+- 构建数据集 0.7 s，写库 0.7 s（本机，1057 sprite + 20k 中间表）。
 - 遗留：
   1. 39 条可疑蛋区间待人工复核（`v_egg_range_qc`，不阻塞 P7）；
   2. `sprite_move` 的 64 个孤儿 `LEVEL_SKILL` id 已在报告中列出，未建"缺失精灵"占位；

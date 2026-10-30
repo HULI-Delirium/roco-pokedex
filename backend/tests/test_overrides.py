@@ -63,7 +63,7 @@ def test_overrides_pipeline(conn, tmp_path):
            [[900301, 900302, 'insert', '等级达到 20 级；大世界下雨时', 'test', '2026-10-30']])
 
     counts = apply_all(conn, str(tmp_path), verbose=False)
-    assert counts == {'move_new': 1, 'sprite_new': 2, 'sprite_patch': 1,
+    assert counts == {'sprite_delete': 0, 'move_new': 1, 'sprite_new': 2, 'sprite_patch': 1,
                       'sprite_move_patch': 1, 'egg_range_patch': 1,
                       'evolution_rule': 0, 'evolution_override': 1}
 
@@ -110,3 +110,33 @@ def test_evolution_rule_batch(conn, tmp_path):
     assert counts['evolution_rule'] == 1
     cur.execute('SELECT evolve_condition FROM evolution WHERE from_sprite_id=900401')
     assert cur.fetchone()['evolve_condition'] == '等级达到 28 级；突破 1 次'
+
+
+
+def test_sprite_delete_guard(conn, tmp_path):
+    """sprite_delete：只允许删 stat_total=0；删除时连带清子表。"""
+    cur = conn.cursor(pymysql.cursors.DictCursor)
+    cur.execute("INSERT INTO family (id,name) VALUES (900006,'删除测试家族')")
+    for sid, stats in ((900501, 0), (900502, 60)):
+        cur.execute(
+            'INSERT INTO sprite (id,name,base_name,form_name,display_name,family_id,attr1_id,attr2_id,'
+            'hp,phy_atk,phy_def,mag_atk,mag_def,spd,body_weight_min,body_weight_max,'
+            'body_height_min,body_height_max,handbook_no,is_leader_form,implemented) '
+            "VALUES (%s,'del_t','删除测试',NULL,'删除测试',900006,2,NULL,%s,%s,%s,%s,%s,%s,"
+            '1.000,2.000,10.0,20.0,NULL,0,1)', (sid, stats, stats, stats, stats, stats, stats))
+    cur.execute("INSERT INTO evolution (from_sprite_id,to_sprite_id,evolve_condition) VALUES (900501,900502,'等级达到 10 级')")
+
+    _write(tmp_path, 'sprite_delete.csv', 'sprite_id,force,source,recorded_at',
+           [[900501, 0, 'test', '2026-10-30']])
+    counts = apply_all(conn, str(tmp_path), verbose=False)
+    assert counts['sprite_delete'] == 1
+    cur.execute('SELECT COUNT(*) AS c FROM sprite WHERE id = 900501')
+    assert cur.fetchone()['c'] == 0
+    cur.execute('SELECT COUNT(*) AS c FROM evolution WHERE from_sprite_id = 900501 OR to_sprite_id = 900501')
+    assert cur.fetchone()['c'] == 0
+
+    # 有种族值的精灵默认拒绝删除
+    _write(tmp_path, 'sprite_delete.csv', 'sprite_id,force,source,recorded_at',
+           [[900502, 0, 'test', '2026-10-30']])
+    with pytest.raises(RuntimeError, match='拒绝删除'):
+        apply_all(conn, str(tmp_path), verbose=False)

@@ -15,6 +15,7 @@
 
 | 文件 | 用途 | 关键列 |
 |---|---|---|
+| `sprite_delete.csv` | 删除占位精灵（默认只删 `stat_total=0`，确需删有数据的填 `force=1`） | sprite_id, force, source, recorded_at |
 | `move_new.csv` | 新增技能 | id, name, type_id, category, cost, power, effect_desc |
 | `sprite_new.csv` | 新增精灵 | id, name(英文 slug), base_name, form_name, family_id **或** family_name, attr1_id, attr2_id, 6 项种族值, body_*, implemented |
 | `sprite_patch.csv` | 修正已有精灵 | sprite_id + 要改的列（种族值/属性/身体区间/图鉴号/implemented…） |
@@ -81,6 +82,16 @@ id,name,base_name,form_name,family_id,family_name,attr1_id,attr2_id,hp,phy_atk,p
 
 学习面、蛋区间分别写 `sprite_move_patch.csv`、`egg_range_patch.csv`。
 头像：把 `<slug>.webp`（256px，slug = `name` 列）放进 `frontend/public/portraits/`，缺图会自动回退首字块。
+
+### 4. 删除占位/重复记录
+
+```csv
+sprite_id,force,source,recorded_at
+4086,0,游戏内实测（0 种族值占位）,2026-10-30
+```
+
+- 默认只允许删 `stat_total=0` 的精灵；`force=1` 才允许删有数据的（谨慎）。
+- 会连带删除它的 `sprite_move`、进化边（双向）、蛋区间、回归用例引用。
 
 ## 校验与回滚
 
