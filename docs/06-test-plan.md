@@ -57,7 +57,7 @@
 | 后端单测 | `pytest backend/tests -q` | **27 passed** |
 | 前端交互 | `tools/ui_test.py` | **9/9 passed**（含「选第 3 个属性」截图 `docs/screens/06-third-chip.png`） |
 | 前端构建 | `npm run build` | ✓ dist 169.7 KB JS / 6.3 KB CSS |
-| 数据自检 | `tools/dbcheck.py` | 8 表行数一致；8 条断言、7 条外键孤儿全 0 |
+| 数据自检 | `tools/dbcheck.py` | 8 表行数一致；9 条断言、7 条外键孤儿全 0 |
 | 导入幂等 | `tools/import_all.py` ×2 | 两跑行数完全一致 |
 
 ## 6. 三方对账（源 → 入库 → 页面可见）

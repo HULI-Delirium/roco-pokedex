@@ -14,7 +14,7 @@
 | `family` | `pets.evolution_tree` 并查集（1065 只） | 508 | 508 | 0 | 由并查集推导，非独立源文件 |
 | `sprite` | `pets/{id}.json` ×1065 | 1065 | 1065 | 0 | 全量入，含 452 只未实装与 8 条非精灵占位（D-009） |
 | `move` | `pets` 内嵌技能对象（并集） | 530 | 530 | 0 | `move_pool` ∪ `move_stones` |
-| `evolution` | `pets.evolves_from_id` | 470 | 470 | 0 | 127 条无条件文本 → NULL |
+| `evolution` | `pets.evolves_from_id` | 470 | 470 | 0 | 127 条无条件文本 → NULL；另按 D-021 过滤 1114 条「消耗」条件 |
 | `sprite_move` | `LEVEL_SKILL_CONF` + `pets` | 20112（原始） | **20083** | **−29** | 64 个 `LEVEL_SKILL` id 不属于任何 sprite（如 3220–3224、20001…），其 `level[]` 行共 29 条被跳过；`stone` 9035 与 `pool` 2866 均无差异 |
 | `sprite_egg_range` | `pets.breeding.variants[]` | 3690（原始） | **219** | **−3471** | 见 §2：前缀归属 609 条 → 去重 390 条 7/8 位重复 → 219 条；3081 条跨精灵污染被排除 |
 | `egg_case` | 手写（2026-10-27 实测） | 3 | 3 | 0 | 不是训练集，不参与预测（D-017） |

@@ -198,6 +198,8 @@ def build_dataset() -> dict[str, list[tuple]]:
             for m in st.get('monsters') or []:
                 if int(m['id']) == pid:
                     conds = m.get('evolution_conditions') or []
+        # 正式服已取消进化材料：丢掉“消耗 …”，只保留等级与特殊要求（D-021）
+        conds = [c for c in conds if not c.startswith('消耗')]
         evo_rows.append([int(frm), pid, '；'.join(conds) if conds else None])
 
     # ---- sprite_egg_range（B 口径：前缀命中，比值只作 QC）
