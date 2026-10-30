@@ -20,7 +20,8 @@
 | `sprite_patch.csv` | 修正已有精灵 | sprite_id + 要改的列（种族值/属性/身体区间/图鉴号/implemented…） |
 | `sprite_move_patch.csv` | 增删学习面 | op(add/remove), sprite_id, move_id, learn_method(level/stone/pool), learn_level |
 | `egg_range_patch.csv` | 增删蛋区间 | op(add/remove), sprite_id, variant_id, weight_min/max, height_min/max, hatch_seconds |
-| `evolution_override.csv` | 进化条件 | to_sprite_id, mode(append/replace/insert), condition, from_sprite_id(仅 insert) |
+| `evolution_rule.csv` | **批量正则替换**进化条件 | pattern, replacement（回溯引用用 `$1`） |
+| `evolution_override.csv` | 单条进化条件 | to_sprite_id, mode(append/replace/insert), condition, from_sprite_id(仅 insert) |
 
 ## 示例
 
@@ -33,6 +34,19 @@ from_sprite_id,to_sprite_id,mode,condition,source,recorded_at
 
 - `replace` 整条替换；`append` 追加到现有条件后；`insert` 新增一条进化边（需 `from_sprite_id`）。
 - 不知道 `to_sprite_id` 时先查库：`SELECT id, display_name FROM sprite WHERE display_name='多菇丁';`
+
+### 1.1 批量替换（正则，一次改很多条）
+
+`evolution_rule.csv`，在单条 override **之前**执行，适合“措辞统一”的改动：
+
+```csv
+pattern,replacement,source,recorded_at
+需激活第 ([0-9]+) 条进化分支,突破 $1 次,游戏内实测,2026-10-30
+```
+
+- 语义是 MySQL `REGEXP_REPLACE(evolve_condition, pattern, replacement)`；
+- 回溯引用用 **`$1`**（不是 `\1`）；整条不匹配就不会被改；
+- 想只改某一条，仍用 `evolution_override.csv`（后者优先级更高）。
 
 ### 2. 同步种族值 / 学习面（版本更新后）
 

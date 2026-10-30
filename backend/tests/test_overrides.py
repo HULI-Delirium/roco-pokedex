@@ -64,7 +64,8 @@ def test_overrides_pipeline(conn, tmp_path):
 
     counts = apply_all(conn, str(tmp_path), verbose=False)
     assert counts == {'move_new': 1, 'sprite_new': 2, 'sprite_patch': 1,
-                      'sprite_move_patch': 1, 'egg_range_patch': 1, 'evolution_override': 1}
+                      'sprite_move_patch': 1, 'egg_range_patch': 1,
+                      'evolution_rule': 0, 'evolution_override': 1}
 
     cur = conn.cursor(pymysql.cursors.DictCursor)
     cur.execute('SELECT hp, stat_total, family_id FROM sprite WHERE id = 900301')
@@ -86,3 +87,26 @@ def test_override_requires_provenance(tmp_path, conn):
            [[900004, '无来源技能', 3, 'physical', 0, 0, '', '', '']])
     with pytest.raises(RuntimeError, match='source'):
         apply_all(conn, str(tmp_path), verbose=False)
+
+
+
+def test_evolution_rule_batch(conn, tmp_path):
+    """批量文本规则：需激活第 X 条进化分支 → 突破 X 次。"""
+    cur = conn.cursor(pymysql.cursors.DictCursor)
+    cur.execute("INSERT INTO family (id,name) VALUES (900005,'规则测试家族')")
+    for sid in (900401, 900402):
+        cur.execute(
+            'INSERT INTO sprite (id,name,base_name,form_name,display_name,family_id,attr1_id,attr2_id,'
+            'hp,phy_atk,phy_def,mag_atk,mag_def,spd,body_weight_min,body_weight_max,'
+            'body_height_min,body_height_max,handbook_no,is_leader_form,implemented) '
+            "VALUES (%s,'rule_t','规则测试',NULL,'规则测试',900005,2,NULL,60,60,60,60,60,60,"
+            '3.620,4.600,53.0,75.0,NULL,0,1)', (sid,))
+    cur.execute("INSERT INTO evolution (from_sprite_id,to_sprite_id,evolve_condition) "
+                "VALUES (900401,900402,'等级达到 28 级；需激活第 1 条进化分支')")
+
+    _write(tmp_path, 'evolution_rule.csv', 'pattern,replacement,source,recorded_at',
+           [['需激活第 ([0-9]+) 条进化分支', '突破 $1 次', 'test', '2026-10-30']])
+    counts = apply_all(conn, str(tmp_path), verbose=False)
+    assert counts['evolution_rule'] == 1
+    cur.execute('SELECT evolve_condition FROM evolution WHERE from_sprite_id=900401')
+    assert cur.fetchone()['evolve_condition'] == '等级达到 28 级；突破 1 次'

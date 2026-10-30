@@ -29,6 +29,14 @@
 
 ## 3. 四类常见操作
 
+### 3.0 批量改写措辞（正则规则）
+- `evolution_rule.csv`：`pattern,replacement`，对整列 `evolve_condition` 做 `REGEXP_REPLACE`，先于单条覆盖执行。
+- 例：把"需激活第 X 条进化分支"统一改成"突破 X 次"：
+  ```csv
+  需激活第 ([0-9]+) 条进化分支,突破 $1 次,游戏内实测,2026-10-30
+  ```
+- 回溯引用用 `$1`；规则只对匹配的行生效，没匹配的行不动。
+
 ### 3.1 补充/修正进化条件
 - `evolution_override.csv`：`mode=replace`（整条换）、`append`（追加）、`insert`（新增边）。
 - 例：多菇丁（3379）正式服要求"等级 + 大世界下雨"：

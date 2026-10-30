@@ -185,6 +185,20 @@ def _apply_egg_patch(cur, rows: list[dict]) -> int:
     return len(rows)
 
 
+def _apply_evolution_rules(cur, rows: list[dict]) -> int:
+    """批量文本规则：对整列 evolve_condition 做正则替换（MySQL REGEXP_REPLACE，回溯引用用 $1）。"""
+    for i, r in enumerate(rows, 1):
+        _need(r, 'pattern', 'replacement')
+        try:
+            cur.execute(
+                "UPDATE evolution SET evolve_condition = REGEXP_REPLACE(evolve_condition, %s, %s) "
+                "WHERE evolve_condition IS NOT NULL AND evolve_condition REGEXP %s",
+                (r['pattern'], r['replacement'], r['pattern']))
+        except Exception as e:  # noqa: BLE001
+            raise ValueError('evolution_rule 第 %d 行正则执行失败：%s' % (i, e)) from e
+    return len(rows)
+
+
 def _apply_evolution(cur, rows: list[dict]) -> int:
     for i, r in enumerate(rows, 1):
         _need(r, 'to_sprite_id', 'mode', 'condition')
@@ -218,6 +232,7 @@ def apply_all(conn, override_dir: str = OVERRIDES, verbose: bool = True) -> dict
         ('sprite_patch', 'sprite_patch.csv', _apply_sprite_patch),
         ('sprite_move_patch', 'sprite_move_patch.csv', _apply_sprite_move_patch),
         ('egg_range_patch', 'egg_range_patch.csv', _apply_egg_patch),
+        ('evolution_rule', 'evolution_rule.csv', _apply_evolution_rules),
         ('evolution_override', 'evolution_override.csv', _apply_evolution),
     ]
     counts: dict[str, int] = {}

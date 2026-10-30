@@ -195,3 +195,12 @@
 - **实现**：`tools/apply_overrides.py`（6 类补丁，顺序固定：技能→精灵→字段→学习面→蛋区间→进化）；集成在 `import_all.py` 基础导入之后、`commit` 之前；`backend/tests/test_overrides.py` 覆盖全链路 + 缺来源报错。
 - **影响**：导入多一步覆盖层；`data/overrides/*.csv` 已从 `.gitignore` 白名单放行；维护流程见 `docs/09-data-maintenance.md`。
 - 2026-10-30 · 生效
+
+## D-023 进化条件支持批量正则规则（`evolution_rule.csv`）
+
+- **结论**：在单条 override 之前增加一层批量文本规则：`pattern,replacement,source,recorded_at`，用 MySQL `REGEXP_REPLACE` 对整列 `evolve_condition` 替换（回溯引用 `$1`）。
+- **理由**：措辞类改动（如"需激活第 X 条进化分支"→"突破 X 次"）一次涉及多条边，逐条写 override 既啰嗦又容易漏；规则可读、可 diff、可追溯。
+- **放弃**：用一次性 SQL 直接改库（不可复现）；逐条 override（维护成本高）。
+- **实现**：`tools/apply_overrides.py` 的 `_apply_evolution_rules`，顺序 = 规则 → 单条 override；`backend/tests/test_overrides.py::test_evolution_rule_batch` 覆盖。
+- **实测**：8 条边（帕尔萨斯/紫翎鹰/灵羽勇士/辉光幕机 等 4 组）由"需激活第 1/2 条"变为"突破 1/2 次"，`LIKE '%进化分支%'` 归零。
+- 2026-10-30 · 生效
