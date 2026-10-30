@@ -78,8 +78,9 @@ docs/screens/          四页截图（P11 验收，1440×1100）
 | `docs/03-ER.md` | ER 图与表说明 | M1 |
 | `docs/04-normalization.md` | 范式分析与分解过程（答辩素材） | M1 |
 | `docs/05-api.md` | 接口契约 | M2 |
-| `docs/06-test-plan.md` | 验收用例 | M5（待写） |
+| `docs/06-test-plan.md` | 验收用例（含三蛋回归与三方对账） | M5 |
 | `docs/07-ui-spec.md` | 设计 token 与四页规格 | M4 |
+| `docs/08-defense.md` | 答辩材料（知识点→行号 / 演示脚本 / 问答） | M5 |
 | `docs/import-report.md` | 导入对账报告 | M2 |
 | `docs/DECISIONS.md` | 决策记录（含放弃的备选与原因） | 持续 |
 
