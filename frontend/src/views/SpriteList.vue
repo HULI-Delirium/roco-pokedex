@@ -37,12 +37,14 @@ function toggleType(id) {
 }
 
 let timer = null
+function reload() {
+  if (page.value !== 1) page.value = 1   // 触发 page watcher 去 load
+  else load()
+}
+
 function onKeyword() {
   clearTimeout(timer)
-  timer = setTimeout(() => {
-    page.value = 1
-    load()
-  }, 300)
+  timer = setTimeout(reload, 300)
 }
 
 async function load() {
@@ -65,7 +67,7 @@ async function load() {
   }
 }
 
-watch([selected, implemented], () => { page.value = 1; load() }, { deep: true })
+watch([selected, implemented], reload, { deep: true })
 watch(page, load)
 
 onMounted(async () => {
@@ -112,7 +114,8 @@ onMounted(async () => {
     <template v-else>
       <section v-for="g in grouped" :key="g.tier">
         <div class="tier-title">
-          第 {{ g.tier }} 层 · {{ tierLabel(g.tier) }} <span class="count">（{{ g.count }}）</span>
+          {{ g.tier === 0 ? '全部' : `第 ${g.tier} 层 · ${tierLabel(g.tier)}` }}
+          <span class="count">（{{ g.count }}）</span>
         </div>
         <div class="card-grid">
           <article v-for="s in g.items" :key="s.id" class="card" @click="router.push(`/sprites/${s.id}`)">
