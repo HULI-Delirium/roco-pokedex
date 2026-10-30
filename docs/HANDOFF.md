@@ -102,12 +102,13 @@
 | ~~`tables/` 与 `BinData/` 同名不同内容~~ | **10-26 更正：同名文件内容完全相同，`tables/` 只是精选 12 个文件的镜像；主源仍用 `pets`** |
 | `PET_EGG_CONF` 的 weight | **蛋重（克），不是成体体重**；奖牌区间取 `PETBASE.weight_low/high` |
 
-## 6. 新会话开场（P4 用）
+## 6. 新会话开场（数据维护 / 答辩准备）
 
 ```
-先读 AGENTS.md、docs/HANDOFF.md、docs/00-facts.md、docs/02-data-dictionary.md、docs/DECISIONS.md。
-本次任务：P4 ER 与 DDL。先出设计稿（不写文件），等我确认后再写 db/schema.sql。
-先把 DECISIONS.md 的 D-008 与字典 §4.2 的三个待定项列出来，等我拍板。
+先读 AGENTS.md、docs/HANDOFF.md、docs/00-facts.md、docs/02-data-dictionary.md、docs/DECISIONS.md、docs/09-data-maintenance.md。
+当前阶段：P3–P12 已交付，进入数据维护与答辩准备。
+本次任务：先跑 py -3.12 tools/import_all.py 与 tools/dbcheck.py 确认基线，再按 09 手册处理 data/overrides。
+注意：多首领形态的分支映射按 D-025 处理（sprite_patch 显示名 + evolution_override delete/insert）。
 ```
 
 ## 7. 下一步路线
@@ -115,10 +116,11 @@
 | 词包 | 产出 | 依赖 | 状态 |
 |---|---|---|---|
 | P3 | `docs/02-data-dictionary.md` | 本文件 §3 | ✅ 2026-10-26 |
-| P4 | `db/schema.sql` + `docs/03-ER.md` | P3 + D-008/三个待定项 | ⬜ 下一步 |
-| P5 | `docs/04-normalization.md` | P4 | ⬜ |
-| P6 | 导入管线 + `dbcheck.py` | P4 | ⬜ |
-| P7 | FastAPI 骨架 + `docs/05-api.md` | P4 | ⬜ |
-| P8–P10 | 三个核心查询 | P6/P7 | ⬜ |
-| P11 | 前端四页 | P7 | ⬜ |
-| P12 | 验收与答辩 | 全部 | ⬜ |
+| P4 | `db/schema.sql` + `docs/03-ER.md` | P3 + D-008/三个待定项 | ✅ 2026-10-27（v1.3：8 表 / 4 视图 / 12 CHECK） |
+| P5 | `docs/04-normalization.md` | P4 | ✅ |
+| P6 | 导入管线 + `dbcheck.py` | P4 | ✅ |
+| P7 | FastAPI 骨架 + `docs/05-api.md` | P4 | ✅ |
+| P8–P10 | 三个核心查询 | P6/P7 | ✅ |
+| P11 | 前端四页 | P7 | ✅ |
+| P12 | 验收与答辩 | 全部 | ✅ 2026-10-30 |
+| 维护 | 首领形态分支映射与人工纠错 | D-025 | ✅ 6 组已重连；深渊罗隐/高帽鹬者待补 |
