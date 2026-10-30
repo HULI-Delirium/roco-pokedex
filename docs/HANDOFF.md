@@ -12,9 +12,10 @@
 | P0–P2 | ✅ | 骨架、数据落地、盘点、事实底座 |
 | P3 数据字典 | ✅ 2026-10-26；**2026-10-27 已打 v1.3 补丁** | `docs/02-data-dictionary.md`（Q-F 改为 variants 归属；§2.7/2.8 换 `sprite_egg_range` + `egg_case`） |
 | P4 ER 与 DDL | ✅ 2026-10-26；**2026-10-27 升 v1.3** | `db/schema.sql`（8 表 / 3 视图 / 12 CHECK / `stat_total` 生成列）、`db/verify.sql`、`docs/03-ER.md`；空库连跑两次零报错，三蛋 SQL 复算通过 |
-| P5 范式分析 | ⏸ 明天（开题 pre 后） | `docs/04-normalization.md`（用 3014 的 `breeding.variants` 讲 1:N） |
+| P5 范式分析 | ✅ 2026-10-30 | `docs/04-normalization.md`（3014 的 22 条 variants 做 0NF→3NF、逐表判定、五问、指出 2 处范式债） |
 | P6 导入管线 | ✅ 2026-10-27 完成（B 口径） | `tools/import_all.py` + `tools/dbcheck.py` + `docs/import-report.md`；8 表入库（sprite 1065 / sprite_move 20083 / sprite_egg_range 219），断言与孤儿全 0，三蛋回归通过 |
-| P7–P12 | ⬜ | — |
+| P7 后端骨架 | ✅ 2026-10-30 | `backend/`（FastAPI + SQLAlchemy 2 同步 + 统一错误体 + 分页封装）；`docs/05-api.md` 冻结 7 个路径；`pytest` 6 passed；`/health`、`/docs` 实测 200 |
+| P8–P12 | ⬜ | 下一步 P8（属性分层排序） |
 
 **v1.3 推翻/改写的关键结论**：
 
