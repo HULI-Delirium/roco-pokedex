@@ -20,10 +20,12 @@ def test_sprites_contract(client):
     assert body['page'] == 1 and body['size'] == 5
 
 
-def test_egg_solve_stub(client):
+def test_egg_solve_contract(client):
     resp = client.post('/api/egg/solve', json={'weight_kg': 19.618, 'size_cm': 33})
-    assert resp.status_code == 501
-    assert resp.json()['code'] == 'NOT_IMPLEMENTED'
+    assert resp.status_code == 200
+    body = resp.json()
+    assert set(body) == {'input', 'assumptions', 'candidates'}
+    assert len(body['assumptions']) == 3
 
 
 def test_egg_solve_validation(client):

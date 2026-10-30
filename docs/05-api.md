@@ -12,7 +12,7 @@
 | 3 | GET | `/api/sprites/{id}` | ✅ P9 已实现（固定 3 次查询） |
 | 4 | GET | `/api/moves` | ✅ P9 已实现 |
 | 5 | GET | `/api/moves/{id}/learners` | ✅ P9 已实现（EXISTS 半连接） |
-| 6 | POST | `/api/egg/solve` | 501（P10） |
+| 6 | POST | `/api/egg/solve` | ✅ P10 已实现（三蛋回归通过） |
 
 ---
 
@@ -129,7 +129,7 @@
   "candidates": [
     {
       "sprite_id": 3014, "display_name": "阿米亚特",
-      "t": 0.99001, "t_pct": 99.00,
+      "t": 0.99, "t_pct": 99.0,
       "egg_range_kg": [13.475, 19.680], "egg_range_cm": [24, 33],
       "predicted_body": {"weight_kg": 49.093, "height_cm": 78.8},
       "residual_cm": 0.09,

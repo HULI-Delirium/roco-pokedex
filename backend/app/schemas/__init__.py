@@ -155,3 +155,34 @@ class MovePage(BaseModel):
     total: int
     page: int
     size: int
+
+
+class EggInput(BaseModel):
+    weight_kg: float
+    size_cm: float
+
+
+class PredictedBody(BaseModel):
+    weight_kg: float
+    height_cm: float
+
+
+class EggCandidate(BaseModel):
+    sprite_id: int
+    display_name: str
+    t: float
+    t_pct: float
+    egg_range_kg: list[float]
+    egg_range_cm: list[float]
+    predicted_body: PredictedBody
+    residual_cm: float
+    tolerance_cm: float
+    size_ok: bool
+    medal: str | None = None
+    prob_model: float
+
+
+class EggSolveOut(BaseModel):
+    input: EggInput
+    assumptions: list[str]
+    candidates: list[EggCandidate]
