@@ -156,3 +156,12 @@
 - **放弃**：A（只入 180 条，少 39 只覆盖）；按名字模糊匹配（只多找回 1 只）。
 - **影响**：`sprite_egg_range` 行数 219、`/api/egg/solve` 候选过滤条件、P6 对账（3690 → 609 → 219）。
 - 2026-10-27 · 生效
+
+## D-019 前端头像：使用仓库自带 `assets/webp/friends`，按 slug 映射
+
+- **结论**：用上游仓库 `public/assets/webp/friends/JL_<slug>.webp`（621 张）做精灵头像；`tools/fetch_portraits.py` 压成 **256px webp** 输出到 `frontend/public/portraits/<slug>.webp` + `manifest.json`；前端按 `sprite.name` 拼 URL，**缺图回退到"首字 + 属性色块"**。
+- **理由**：用户 2026-10-30 选方案 B。仓库自带头像命名与 `pets.name` 一致，已实装 slug 覆盖 **483/498（97%）**，不需要改 schema、不需要爬 wiki；压缩后总体积从 40.8 MB 降到 **7.4 MB**（622 个文件，平均 12 KB）。
+- **放弃**：A 方案（纯 CSS 无图）；从 BWIKI 抓 633 页图（慢且不礼貌）；原图直出（git 仓库 40 MB+）。
+- **合规**：素材版权归腾讯，用户确认仅课设自用、不公开部署；README 写明来源与限制。
+- **影响**：P11 图鉴卡/详情页；仓库新增 `frontend/public/portraits/` 静态资源（622 个文件 / 7.4 MB）。
+- 2026-10-30 · 生效

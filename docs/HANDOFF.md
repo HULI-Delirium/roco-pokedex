@@ -15,6 +15,7 @@
 | P5 范式分析 | ✅ 2026-10-30 | `docs/04-normalization.md`（3014 的 22 条 variants 做 0NF→3NF、逐表判定、五问、指出 2 处范式债） |
 | P6 导入管线 | ✅ 2026-10-27 完成（B 口径） | `tools/import_all.py` + `tools/dbcheck.py` + `docs/import-report.md`；8 表入库（sprite 1065 / sprite_move 20083 / sprite_egg_range 219），断言与孤儿全 0，三蛋回归通过 |
 | P7 后端骨架 | ✅ 2026-10-30 | `backend/`（FastAPI + SQLAlchemy 2 同步 + 统一错误体 + 分页封装）；`docs/05-api.md` 冻结 7 个路径；`pytest` 6 passed；`/health`、`/docs` 实测 200 |
+| 头像素材 | ✅ 2026-10-30 | `frontend/public/portraits/` 621 张 256px webp + manifest（D-019） |
 | P8–P12 | ⬜ | 下一步 P8（属性分层排序） |
 
 **v1.3 推翻/改写的关键结论**：

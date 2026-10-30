@@ -60,6 +60,7 @@ data/selected/         实际用到的文件快照 + sha256 + 抓取日期
 tools/                 inspect_json.py 等一次性脚本
 backend/app/           FastAPI 应用
 frontend/src/          Vue 应用
+frontend/public/portraits/  精灵头像（621 张 256px webp，来自上游 assets，仅课设使用）
 ```
 
 ## 文档索引
@@ -82,3 +83,4 @@ frontend/src/          Vue 应用
 - 业务规则下沉到 SQL，不在 Python 里循环实现。
 - 密码只从 `.env` 读，不进命令行、不进 git。
 - 详细规则见 `AGENTS.md`，冲突时以当轮明确指令为准，但必须在回复里指出冲突。
+- 头像素材版权归腾讯，仅用于课程设计、不公开部署（D-019）；缺图时前端回退到"首字 + 属性色块"。
