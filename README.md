@@ -66,6 +66,7 @@ backend/app/           FastAPI 应用
 frontend/src/          Vue 应用
 frontend/public/portraits/  精灵头像（621 张 256px webp，来自上游 assets，仅课设使用）
 docs/screens/          四页截图（P11 验收，1440×1100）
+data/overrides/        人工补丁 CSV（来源可追溯，导入时重放）
 ```
 
 ## 文档索引
@@ -81,6 +82,7 @@ docs/screens/          四页截图（P11 验收，1440×1100）
 | `docs/06-test-plan.md` | 验收用例（含三蛋回归与三方对账） | M5 |
 | `docs/07-ui-spec.md` | 设计 token 与四页规格 | M4 |
 | `docs/08-defense.md` | 答辩材料（知识点→行号 / 演示脚本 / 问答） | M5 |
+| `docs/09-data-maintenance.md` | 人工补丁与版本同步手册 | 持续 |
 | `docs/import-report.md` | 导入对账报告 | M2 |
 | `docs/DECISIONS.md` | 决策记录（含放弃的备选与原因） | 持续 |
 

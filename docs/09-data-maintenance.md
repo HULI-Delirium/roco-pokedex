@@ -1,0 +1,96 @@
+# 数据维护手册（人工补丁与版本同步）
+
+> 面向"上游快照之外的修正"：进化条件、种族值、学习面、新增精灵。
+> 原则：**数据库是派生物，可随时重建；人工数据只写在 `data/overrides/*.csv`**。
+
+## 1. 数据分级（写进答辩）
+
+| 级别 | 来源 | 落点 | 可追溯方式 |
+|---|---|---|---|
+| L1 上游 | `aoe-top/rocom.aoe.top@4f685ac` | `data/upstream` + `data/selected` 快照 | `docs/selected-sha256.csv` |
+| L2 整理规则 | 本项目（如进化去材料、显示名拼接） | `tools/import_all.py` | `DECISIONS` D-015 / D-021 |
+| L3 人工补丁 | 游戏内实测 / BWIKI / 官方公告 | `data/overrides/*.csv` | 每行 `source` + `recorded_at` |
+
+## 2. 日常修正：改 CSV，不改库
+
+1. 先查库确认目标 id：
+   ```sql
+   SELECT id, display_name FROM sprite WHERE display_name = '多菇丁';
+   SELECT e.to_sprite_id, s.display_name, e.evolve_condition
+   FROM evolution e JOIN sprite s ON s.id = e.to_sprite_id WHERE s.display_name = '多菇丁';
+   ```
+2. 在 `data/overrides/` 对应文件里加一行（示例见 `data/overrides/README.md`）。
+3. 重跑导入：
+   ```powershell
+   py -3.12 -X utf8 tools/import_all.py
+   py -3.12 -X utf8 tools/dbcheck.py
+   ```
+4. 覆盖层行数会打印在导入输出里；失败则整批回滚，库里保持上一次成功状态。
+
+## 3. 四类常见操作
+
+### 3.1 补充/修正进化条件
+- `evolution_override.csv`：`mode=replace`（整条换）、`append`（追加）、`insert`（新增边）。
+- 例：多菇丁（3379）正式服要求"等级 + 大世界下雨"：
+  ```csv
+  3378,3379,replace,等级达到 36 级；大世界下雨时,游戏内实测,2026-10-30
+  ```
+- 注意：当前上游快照没有天气类条件（全库仅 1 条含"雨"是技能名），这类补丁只能人工补。
+
+### 3.2 同步版本更新的种族值 / 属性
+- `sprite_patch.csv`，只填要改的列；`display_name` 会自动重算（若改了 `base_name`）。
+- 身体的 `body_*` 同时是奖牌分母，改完记得看详情页的"大块头/小不点"阈值。
+
+### 3.3 同步技能学习面
+- `sprite_move_patch.csv`：`add` / `remove`；`learn_method` 三选一（level/stone/pool）。
+- `level` 必须带 `learn_level`，`stone`/`pool` 必须留空——CHECK 会拒绝不合法组合。
+
+### 3.4 新增精灵
+1. 若带新技能 → `move_new.csv`；
+2. `sprite_new.csv` 一行（`family_name` 不存在会自动建家族）；
+3. 学习面 → `sprite_move_patch.csv`；
+4. 蛋区间（如可孵） → `egg_range_patch.csv`；
+5. 头像 → `frontend/public/portraits/<slug>.webp`（缺图自动回退）；
+6. 重跑导入 + `dbcheck` + 前端刷新。
+
+## 4. 上游版本整体更新
+
+上游仓库会更新（当前 `4f685ac`，2026-05-25）：
+
+```powershell
+cd data\upstream
+git pull --ff-only
+git log -1 --format="%h %ci"          # 记下新 commit
+cd ..\..
+
+# 1) 更新快照（D-006）
+Copy-Item data\upstream\public\data\BinData\*.json data\selected\ -Force
+Get-FileHash data\selected\*.json -Algorithm SHA256 |
+  Select-Object @{n='file';e={Split-Path $_.Path -Leaf}},Hash |
+  Export-Csv docs\selected-sha256.csv -NoTypeInformation -Encoding utf8
+
+# 2) 重建 + 自检
+py -3.12 -X utf8 tools\import_all.py
+py -3.12 -X utf8 tools\dbcheck.py
+py -3.12 -X utf8 -m pytest backend/tests -q
+```
+
+更新后要做三件事：
+
+1. **核对覆盖层是否仍适用**：上游可能已把某条人工修正吸收（重复追加会变"条件；条件"），或改了 id。逐条看 `data/overrides/*.csv`，确认后删除已吸收的行。
+2. **更新数字**：导入报告、数据字典的行数、`README` 里的 1065/613、`docs/01-data-inventory.md` 的 commit。
+3. **刷新截图**：`docs/screens/` 里的四页 + 「选第 3 个属性」。
+
+## 5. 校验清单（每次改完）
+
+- [ ] `import_all.py` 打印的覆盖层行数符合预期（不是 0）
+- [ ] `dbcheck.py`：9 条断言、7 条外键全 0，三蛋回归仍 big
+- [ ] `pytest backend/tests -q` 全绿
+- [ ] 详情页/列表页抽查目标精灵
+- [ ] 若行数变了，同步 `docs/import-report.md` 与 `docs/06-test-plan.md` 的三方对账
+
+## 6. 不要做的事
+
+- 不要 `UPDATE sprite SET ...` 手工改库——下次导入就没了；
+- 不要改 `data/upstream`（它是上游工作副本）；
+- 不要在 CSV 里编造数据：没有来源就留空并在 `source` 写"待核实"，不要写"官方"。

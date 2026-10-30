@@ -287,6 +287,10 @@ def import_all(conn, ds: dict[str, list], dry_run: bool = False) -> dict[str, in
         n['egg_case'] = batch_executemany(
             cur, 'INSERT INTO egg_case (weight_kg,size_cm,hatched_sprite_id,expected_medal,note,recorded_at) '
                  'VALUES (%s,%s,%s,%s,%s,%s)', ds['egg_case'], 'egg_case')
+
+        # 人工覆盖层（D-021/D-022）：同事务重放，失败则整批回滚
+        from apply_overrides import apply_all as apply_overrides_all
+        n['overrides'] = apply_overrides_all(conn)
         conn.commit()
         return n
     except Exception:
@@ -330,7 +334,9 @@ def main(argv: list[str]) -> int:
     try:
         t0 = time.time()
         n = import_all(conn, ds)
-        print('\n入库行数：', n)
+        print('\n入库行数：', {k: v for k, v in n.items() if k != 'overrides'})
+        if n.get('overrides'):
+            print('人工覆盖层：', n['overrides'])
         cur = conn.cursor()
         print('\n表行数：')
         for t in ('type', 'family', 'sprite', 'move', 'evolution', 'sprite_move', 'sprite_egg_range', 'egg_case'):
