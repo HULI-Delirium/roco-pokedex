@@ -34,7 +34,8 @@ SELECT e.from_sprite_id AS src, e.to_sprite_id AS dst, e.evolve_condition,
        s.display_name
 FROM evolution e
 JOIN sprite s ON s.id = CASE WHEN e.from_sprite_id = :id THEN e.to_sprite_id ELSE e.from_sprite_id END
-WHERE e.from_sprite_id = :id OR e.to_sprite_id = :id
+WHERE (e.from_sprite_id = :id OR e.to_sprite_id = :id)
+  AND s.implemented = 1            -- 未实装暂不展示（D-020）
 ORDER BY e.from_sprite_id, e.to_sprite_id
 """
 
@@ -52,13 +53,14 @@ ORDER BY FIELD(sm.learn_method, 'level', 'stone', 'pool'), IFNULL(sm.learn_level
 router = APIRouter(prefix='/api/sprites', tags=['sprites'])
 
 
-def _params(attr1: int | None, attr2: int | None, keyword: str | None, implemented: bool | None) -> dict:
+def _params(attr1: int | None, attr2: int | None, keyword: str | None) -> dict:
+    # 未实装精灵不进入产品（D-020）：固定 impl=1
     return {
         'sel1': attr1,
         'sel2': attr2,
         'kw_like': ('%' + keyword + '%') if keyword else None,
         'kw_raw': keyword or None,
-        'impl': None if implemented is None else int(implemented),
+        'impl': 1,
     }
 
 
@@ -67,7 +69,6 @@ def list_sprites(
     keyword: str | None = Query(default=None, description='名字 / 英文 slug / 图鉴编号'),
     attr1: int | None = Query(default=None, description='第一属性 id（types.json 空间）'),
     attr2: int | None = Query(default=None, description='第二属性 id；不传即单选（D-008 特例）'),
-    implemented: bool | None = Query(default=None, description='只看已实装；不传=全部'),
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -77,7 +78,7 @@ def list_sprites(
     if attr1 is not None and attr2 is not None and attr1 == attr2:
         raise HTTPException(status_code=400, detail='attr1 与 attr2 不能相同')
 
-    params = _params(attr1, attr2, keyword, implemented)
+    params = _params(attr1, attr2, keyword)
 
     total = db.execute(text('SELECT COUNT(*) FROM (%s) AS g' % FILTER_SQL), params).scalar_one()
     rows = db.execute(
@@ -115,6 +116,8 @@ def get_sprite(sprite_id: int, db: Session = Depends(get_db)) -> SpriteDetail:
     row = db.execute(text(SPRITE_SQL), {'id': sprite_id}).mappings().first()
     if row is None:
         raise HTTPException(status_code=404, detail='精灵不存在：%s' % sprite_id)
+    if not row['implemented']:
+        raise HTTPException(status_code=404, detail='精灵尚未实装：%s（D-020 暂不展示）' % sprite_id)
 
     evo_rows = db.execute(text(EVO_SQL), {'id': sprite_id}).mappings().all()
     evolves_from = [EvolutionEdge(id=r['src'], display_name=r['display_name'], condition=r['evolve_condition'])

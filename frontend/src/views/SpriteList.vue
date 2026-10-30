@@ -11,7 +11,6 @@ const route = useRoute()
 const types = ref([])
 const selected = ref([])
 const keyword = ref('')
-const implemented = ref(true)
 const page = ref(1)
 const size = 24
 const data = ref({ items: [], total: 0, groups: [] })
@@ -53,7 +52,6 @@ function syncQuery() {
   if (keyword.value.trim()) q.kw = keyword.value.trim()
   if (selected.value[0]) q.attr1 = String(selected.value[0])
   if (selected.value[1]) q.attr2 = String(selected.value[1])
-  if (!implemented.value) q.impl = '0'
   router.replace({ query: q })
 }
 
@@ -66,7 +64,6 @@ async function load() {
       keyword: keyword.value.trim() || undefined,
       attr1: selected.value[0],
       attr2: selected.value[1],
-      implemented: implemented.value ? true : undefined,
       page: page.value,
       size,
     })
@@ -78,7 +75,7 @@ async function load() {
   }
 }
 
-watch([selected, implemented], reload, { deep: true })
+watch(selected, reload, { deep: true })
 watch(page, load)
 
 onMounted(async () => {
@@ -87,7 +84,6 @@ onMounted(async () => {
   const a2 = Number(route.query.attr2)
   if (a1) selected.value.push(a1)
   if (a2 && a2 !== a1) selected.value.push(a2)
-  implemented.value = route.query.impl !== '0'
   try {
     types.value = await getTypes()
   } catch (e) {
@@ -104,7 +100,6 @@ onMounted(async () => {
 
     <div class="toolbar">
       <input v-model="keyword" class="search" placeholder="名字 / 编号 / 英文名（如 治愈兔、3081）" @input="onKeyword" />
-      <label class="toggle"><input v-model="implemented" type="checkbox" /> 只看已实装</label>
     </div>
 
     <div class="chips">
@@ -143,7 +138,7 @@ onMounted(async () => {
                 <TypeChip :type="s.attr1" />
                 <TypeChip v-if="s.attr2" :type="s.attr2" />
               </div>
-              <div class="row">种族值总和 {{ s.stat_total }}<span v-if="!s.implemented"> · 未实装</span></div>
+              <div class="row">种族值总和 {{ s.stat_total }}</div>
             </div>
           </article>
         </div>

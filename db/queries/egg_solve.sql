@@ -33,6 +33,7 @@ WITH raw AS (
     FROM sprite_egg_range r
     JOIN sprite s ON s.id = r.sprite_id
     WHERE (r.weight_max - r.weight_min) > 0
+      AND s.implemented = 1            -- 未实装暂不进入候选（D-020）
       AND :w BETWEEN r.weight_min AND r.weight_max
       -- 质量门槛与 v_egg_range_qc 同一口径（0.35/0.40 ±1%），此处内联以免视图物化挡住区间索引
       AND s.body_weight_min > 0 AND s.body_weight_max > 0

@@ -43,10 +43,9 @@
 | `keyword` | string | 否 | 匹配 `display_name` / 英文 slug / 图鉴编号 |
 | `attr1` | int | 否 | 第一属性 id（`types.json` 空间） |
 | `attr2` | int | 否 | 第二属性 id；只传 `attr1` 即单选，走 D-008 特例 |
-| `implemented` | bool | 否 | `true` 只看已实装（613 条）；不传=全部 1065 |
 | `page` / `size` | int | 否 | 默认 1 / 20，`size ≤ 100` |
 
-响应（P8 实测，选火+草：total=235，tier 分布 5/112/118）：
+响应（P8 实测，选火+草、仅已实装：total=127，tier 分布 2/48/77）：
 
 ```json
 {

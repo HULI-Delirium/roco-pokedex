@@ -24,7 +24,8 @@ SELECT s.id, s.display_name, f.name AS family_name, s.handbook_no,
 FROM sprite s
 JOIN family f ON f.id = s.family_id
 JOIN type t1 ON t1.id = s.attr1_id
-WHERE EXISTS (SELECT 1 FROM sprite_move sm
+WHERE s.implemented = 1
+  AND EXISTS (SELECT 1 FROM sprite_move sm
               WHERE sm.sprite_id = s.id AND sm.move_id = :mid AND sm.learn_method IN ({methods}))
 ORDER BY s.family_id, t1.sort_order, (s.handbook_no IS NULL), s.handbook_no, s.id
 """
