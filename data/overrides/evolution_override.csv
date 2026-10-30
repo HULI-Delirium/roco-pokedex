@@ -1,2 +1,4 @@
 from_sprite_id,to_sprite_id,mode,condition,source,recorded_at
-3307,3308,replace,等级达到 40 级；与任意蓝晶碧玺累计交互 3 次,游戏内实测,2026-10-30
+3307,3308,replace,等级达到 40 级；与任意蓝晶碧玺累计交互 3 次,BWIKI,2026-10-30
+3307,3448,replace,等级达到 40 级；与任意紫莲刚玉累计交互 3 次,BWIKI,2026-10-30
+3307,3449,replace,等级达到 40 级；与任意黄石榴石累计交互 3 次,BWIKI,2026-10-30
