@@ -22,7 +22,7 @@
 | `sprite_move_patch.csv` | 增删学习面 | op(add/remove), sprite_id, move_id, learn_method(level/stone/pool), learn_level |
 | `egg_range_patch.csv` | 增删蛋区间 | op(add/remove), sprite_id, variant_id, weight_min/max, height_min/max, hatch_seconds |
 | `evolution_rule.csv` | **批量正则替换**进化条件 | pattern, replacement（回溯引用用 `$1`） |
-| `evolution_override.csv` | 单条进化条件 | to_sprite_id, mode(append/replace/insert), condition, from_sprite_id(仅 insert) |
+| `evolution_override.csv` | 单条进化条件 / 边 | to_sprite_id, mode(append/replace/insert/delete), condition(insert 可留空 → NULL), from_sprite_id(insert/delete 必填) |
 
 ## 示例
 
@@ -33,7 +33,7 @@ from_sprite_id,to_sprite_id,mode,condition,source,recorded_at
 3378,3379,replace,等级达到 36 级；大世界下雨时,游戏内实测,2026-10-30
 ```
 
-- `replace` 整条替换；`append` 追加到现有条件后；`insert` 新增一条进化边（需 `from_sprite_id`）。
+- `replace` 整条替换；`append` 追加到现有条件后；`insert` 新增一条进化边（需 `from_sprite_id`，`condition` 留空写 NULL）；`delete` 删除 `from_sprite_id → to_sprite_id` 这条边（不校验 condition）。
 - 不知道 `to_sprite_id` 时先查库：`SELECT id, display_name FROM sprite WHERE display_name='多菇丁';`
 
 ### 1.1 批量替换（正则，一次改很多条）

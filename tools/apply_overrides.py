@@ -226,16 +226,24 @@ def _apply_evolution_rules(cur, rows: list[dict]) -> int:
 
 def _apply_evolution(cur, rows: list[dict]) -> int:
     for i, r in enumerate(rows, 1):
-        _need(r, 'to_sprite_id', 'mode', 'condition')
+        _need(r, 'to_sprite_id', 'mode')
         to_id = int(r['to_sprite_id'])
-        mode, cond = r['mode'], r['condition']
+        mode, cond = r['mode'], (r.get('condition') or '')
         if mode == 'insert':
             _need(r, 'from_sprite_id')
             cur.execute('INSERT INTO evolution (from_sprite_id,to_sprite_id,evolve_condition) VALUES (%s,%s,%s)',
-                        (int(r['from_sprite_id']), to_id, cond))
+                        (int(r['from_sprite_id']), to_id, cond or None))
             continue
+        if mode == 'delete':
+            _need(r, 'from_sprite_id')
+            cur.execute('DELETE FROM evolution WHERE from_sprite_id = %s AND to_sprite_id = %s',
+                        (int(r['from_sprite_id']), to_id))
+            if cur.rowcount < 1:
+                raise ValueError('evolution_override 第 %d 行：边 %s→%s 不存在' % (i, r['from_sprite_id'], to_id))
+            continue
+        _need(r, 'condition')
         if mode not in ('append', 'replace'):
-            raise ValueError('evolution_override 第 %d 行 mode 必须是 append/replace/insert' % i)
+            raise ValueError('evolution_override 第 %d 行 mode 必须是 append/replace/insert/delete' % i)
         if mode == 'append':
             cur.execute("UPDATE evolution SET evolve_condition = CASE WHEN evolve_condition IS NULL "
                         "OR evolve_condition = '' THEN %s ELSE CONCAT(evolve_condition, '；', %s) END "
