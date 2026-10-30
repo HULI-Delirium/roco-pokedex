@@ -1,12 +1,13 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { getTypes, listSprites } from '../api'
 import Portrait from '../components/Portrait.vue'
 import TypeChip from '../components/TypeChip.vue'
 import { typeColor } from '../typeColors'
 
 const router = useRouter()
+const route = useRoute()
 const types = ref([])
 const selected = ref([])
 const keyword = ref('')
@@ -47,7 +48,17 @@ function onKeyword() {
   timer = setTimeout(reload, 300)
 }
 
+function syncQuery() {
+  const q = {}
+  if (keyword.value.trim()) q.kw = keyword.value.trim()
+  if (selected.value[0]) q.attr1 = String(selected.value[0])
+  if (selected.value[1]) q.attr2 = String(selected.value[1])
+  if (!implemented.value) q.impl = '0'
+  router.replace({ query: q })
+}
+
 async function load() {
+  syncQuery()
   loading.value = true
   error.value = ''
   try {
@@ -71,6 +82,12 @@ watch([selected, implemented], reload, { deep: true })
 watch(page, load)
 
 onMounted(async () => {
+  keyword.value = String(route.query.kw || '')
+  const a1 = Number(route.query.attr1)
+  const a2 = Number(route.query.attr2)
+  if (a1) selected.value.push(a1)
+  if (a2 && a2 !== a1) selected.value.push(a2)
+  implemented.value = route.query.impl !== '0'
   try {
     types.value = await getTypes()
   } catch (e) {

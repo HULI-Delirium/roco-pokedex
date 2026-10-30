@@ -65,6 +65,7 @@ tools/                 inspect_json.py 等一次性脚本
 backend/app/           FastAPI 应用
 frontend/src/          Vue 应用
 frontend/public/portraits/  精灵头像（621 张 256px webp，来自上游 assets，仅课设使用）
+docs/screens/          四页截图（P11 验收，1440×1100）
 ```
 
 ## 文档索引

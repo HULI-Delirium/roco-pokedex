@@ -1,6 +1,6 @@
 <script setup>
-import { ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { onMounted, ref } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { solveEgg } from '../api'
 
 const weight = ref(19.618)
@@ -8,6 +8,8 @@ const size = ref(33)
 const loading = ref(false)
 const error = ref('')
 const result = ref(null)
+const route = useRoute()
+const router = useRouter()
 
 const DEFAULT_ASSUMPTIONS = [
   '孵化无随机数：蛋的体型百分比 = 出生精灵的体型百分比',
@@ -21,6 +23,7 @@ async function submit() {
   loading.value = true
   error.value = ''
   result.value = null
+  router.replace({ query: { w: String(weight.value), h: String(size.value) } })
   try {
     result.value = await solveEgg({ weight_kg: Number(weight.value), size_cm: Number(size.value) })
   } catch (e) {
@@ -29,6 +32,14 @@ async function submit() {
     loading.value = false
   }
 }
+
+onMounted(() => {
+  if (route.query.w && route.query.h) {
+    weight.value = Number(route.query.w)
+    size.value = Number(route.query.h)
+    submit()
+  }
+})
 </script>
 
 <template>

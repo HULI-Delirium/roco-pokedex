@@ -1,10 +1,12 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { getLearners, listMoves } from '../api'
 import TypeChip from '../components/TypeChip.vue'
 
 const keyword = ref('')
+const route = useRoute()
+const router = useRouter()
 const moves = ref({ items: [], total: 0, page: 1, size: 20 })
 const loading = ref(false)
 const error = ref('')
@@ -13,10 +15,14 @@ const learners = ref(null)
 const learnerLoading = ref(false)
 
 async function search() {
+  router.replace({ query: keyword.value.trim() ? { kw: keyword.value.trim() } : {} })
   loading.value = true
   error.value = ''
   try {
     moves.value = await listMoves({ keyword: keyword.value.trim() || undefined, page: 1, size: 20 })
+    active.value = null
+    learners.value = null
+    if (moves.value.items.length === 1) await pick(moves.value.items[0])
   } catch (e) {
     error.value = e.message
   } finally {
@@ -37,7 +43,10 @@ async function pick(m) {
   }
 }
 
-onMounted(search)
+onMounted(() => {
+  keyword.value = String(route.query.kw || '')
+  search()
+})
 </script>
 
 <template>

@@ -57,7 +57,8 @@ watch(() => props.id, load, { immediate: true })
           <div class="kv">
             <span>家族 <b>{{ sprite.family.name }}</b></span>
             <span>种族值总和 <b>{{ sprite.stats.total }}</b></span>
-            <span>成体 <b>{{ sprite.medal.big_min ?? '—' }}–{{ sprite.medal.small_max ?? '—' }}</b> 奖牌线</span>
+            <span>大块头 <b>≥ {{ sprite.medal.big_min ?? '—' }} kg</b></span>
+            <span>小不点 <b>≤ {{ sprite.medal.small_max ?? '—' }} kg</b></span>
           </div>
         </div>
       </div>
