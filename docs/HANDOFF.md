@@ -19,7 +19,8 @@
 | P8 属性分层筛选 | ✅ 2026-10-30 | `db/queries/sprite_filter.sql`（单条 SQL）+ `/api/sprites`；pytest 4 条断言（火草 → A,B,C,D,E；单选火 → A,B,D）全绿；真实库选火+草 235 条（5/112/118） |
 | P9 详情与技能反查 | ✅ 2026-10-30 | `/api/sprites/{id}`（3 次固定查询，5–8 ms）+ `/api/moves` + `/api/moves/{id}/learners`（EXISTS）；pytest 14 passed；偷袭 self 23 / stone 105 |
 | P10 蛋反解 | ✅ 2026-10-30 | `db/queries/egg_solve.sql` + `/api/egg/solve`；三蛋回归 t=98.340/99.001/99.968%、成体重 49.022/49.093/49.197、全 big；pytest 23 passed |
-| P11–P12 | ⬜ | 下一步 P11（前端四页） |
+| P11 前端 | ✅ 2026-10-30 | Vue3+Vite 四页（图鉴/详情/蛋反解/技能），`npm run build` 通过；dev 代理实测 `/api` 与 `/portraits` 均 200 |
+| P12 验收与答辩 | ⬜ | 下一步 P12 |
 
 **v1.3 推翻/改写的关键结论**：
 

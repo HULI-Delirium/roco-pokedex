@@ -74,6 +74,7 @@ ranked AS (
 )
 SELECT
     r.id,
+    r.name,
     r.display_name,
     r.attr1_id,
     t1.name  AS attr1_name,

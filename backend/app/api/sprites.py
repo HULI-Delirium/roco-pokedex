@@ -96,6 +96,7 @@ def list_sprites(
     items = [
         SpriteItem(
             id=r['id'],
+            name=r['name'],
             display_name=r['display_name'],
             attr1=TypeRef(id=r['attr1_id'], name=r['attr1_name']),
             attr2=TypeRef(id=r['attr2_id'], name=r['attr2_name']) if r['attr2_id'] is not None else None,
@@ -137,7 +138,7 @@ def get_sprite(sprite_id: int, db: Session = Depends(get_db)) -> SpriteDetail:
         types.append(TypeRef(id=row['attr2_id'], name=row['attr2_name']))
 
     return SpriteDetail(
-        id=row['id'], display_name=row['display_name'], base_name=row['base_name'], form_name=row['form_name'],
+        id=row['id'], name=row['name'], display_name=row['display_name'], base_name=row['base_name'], form_name=row['form_name'],
         types=types,
         stats=StatBlock(hp=row['hp'], phy_atk=row['phy_atk'], phy_def=row['phy_def'], mag_atk=row['mag_atk'],
                         mag_def=row['mag_def'], spd=row['spd'], total=row['stat_total']),

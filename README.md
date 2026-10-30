@@ -19,30 +19,34 @@
 | 3 | M1 设计 → `db/schema.sql`（v1.3）、`03-ER.md` | ✅ 2026-10-27（8 表 / 3 视图 / 12 CHECK，空库两跑零报错） |
 | 3b | `04-normalization.md` | ✅ 2026-10-30 |
 | 4–5 | M2 导入管线 + 后端骨架 | ✅ P6 导入（8 表）；✅ P7 后端骨架 + `docs/05-api.md` |
-| 6–7 | M3 四个核心查询 + M4 前端 | ✅ P8/P9/P10；⏳ P11 前端 |
+| 6–7 | M3 四个核心查询 + M4 前端 | ✅ P8/P9/P10 + P11 四页（`npm run build` 通过） |
 | 8 | M5 验收与答辩材料 | ⏳ |
 
 数据已落地：`data/upstream/public/data`（BinData 745 json / pets 1065 / tables 12）；`data/selected/` 快照 9 个文件 + `docs/selected-sha256.csv`。
 
-## 从零跑起来（M2 完成后生效，当前为占位）
+## 从零跑起来
 
 ```powershell
-# 1. 准备环境
-Copy-Item .env.example .env      # 填入 DB 密码
+# 1. 环境与依赖
+Copy-Item .env.example .env                      # 填 DB 密码
 py -3.12 -m pip install -r backend/requirements.txt
 
-# 2. 建表
-mysql -u roco -p roco < db/schema.sql
+# 2. 建表 + 种子（两条都可在 mysql 客户端里 source）
+mysql -u roco -p roco -e "source db/schema.sql"
+mysql -u roco -p roco -e "source db/seed/type_order.sql"
 
-# 3. 导入数据
-py -3.12 tools/import_all.py
+# 3. 导入数据（幂等，约 1.5 s）
+py -3.12 -X utf8 tools/import_all.py
+py -3.12 -X utf8 tools/dbcheck.py                 # 行数 + 断言 + 三蛋回归
 
-# 4. 起后端
-cd backend ; py -3.12 -m uvicorn app.main:app --reload --port 8000
+# 4. 起后端（:8000）
+py -3.12 -m uvicorn app.main:app --app-dir backend --port 8000
 
-# 5. 起前端
+# 5. 起前端（:5173，已配 /api 代理到 :8000）
 cd frontend ; npm install ; npm run dev
 ```
+
+打开 `http://127.0.0.1:5173`：图鉴 / 蛋反解 / 技能。后端接口文档在 `http://127.0.0.1:8000/docs`。
 
 ## 目录约定
 
@@ -73,7 +77,9 @@ frontend/public/portraits/  精灵头像（621 张 256px webp，来自上游 ass
 | `docs/03-ER.md` | ER 图与表说明 | M1 |
 | `docs/04-normalization.md` | 范式分析与分解过程（答辩素材） | M1 |
 | `docs/05-api.md` | 接口契约 | M2 |
-| `docs/06-test-plan.md` | 验收用例 | M5 |
+| `docs/06-test-plan.md` | 验收用例 | M5（待写） |
+| `docs/07-ui-spec.md` | 设计 token 与四页规格 | M4 |
+| `docs/import-report.md` | 导入对账报告 | M2 |
 | `docs/DECISIONS.md` | 决策记录（含放弃的备选与原因） | 持续 |
 
 ## 已知约定

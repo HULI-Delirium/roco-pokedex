@@ -42,6 +42,7 @@ class TypeRef(BaseModel):
 
 class SpriteItem(BaseModel):
     id: int
+    name: str
     display_name: str
     attr1: TypeRef
     attr2: TypeRef | None
@@ -120,6 +121,7 @@ class MedalBlock(BaseModel):
 
 class SpriteDetail(BaseModel):
     id: int
+    name: str
     display_name: str
     base_name: str
     form_name: str | None
