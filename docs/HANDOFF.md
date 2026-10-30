@@ -22,14 +22,16 @@
 | P11 前端 | ✅ 2026-10-30 | Vue3+Vite 四页（图鉴/详情/蛋反解/技能），`npm run build` 通过；dev 代理实测 `/api` 与 `/portraits` 均 200 |
 | D-020 产品范围 | ✅ 2026-10-30 | 只暴露已实装 613 只；未实装详情 404，进化/反查/蛋反解同步过滤 |
 | D-021 进化条件 | ✅ 2026-10-30 | 去掉 1114 条「消耗」条件；verify 新增 A9=0；详情页只剩等级/特殊要求 |
-| D-022 人工覆盖层 | ✅ 2026-10-30 | `data/overrides/*.csv` + `tools/apply_overrides.py`；6 类补丁、来源必填、同事务回滚；测试 2 条 |
+| D-022 人工覆盖层 | ✅ 2026-10-30 | `data/overrides/*.csv` + `tools/apply_overrides.py`；8 类补丁、来源必填、同事务回滚；测试 2 条 |
+| D-023 批量正则 | ✅ 2026-10-30 | `evolution_rule.csv`：8 条「需激活第 N 条进化分支」→「突破 N 次」 |
 | D-024 删占位 | ✅ 2026-10-30 | `sprite_delete.csv` 删 8 条 0 种族值占位；sprite 1057 / 可见 605 / evolution 463 |
-| P12 验收与答辩 | ✅ 2026-10-30 | `docs/06-test-plan.md`（含三蛋回归 + 三方对账）、`docs/08-defense.md`、`tools/ui_test.py` 9/9、pytest 27 passed |
+| D-025 首领形态命名 | ✅ 2026-10-30 | 6 只钻石蜗补 `display_name`（西瓜/莲花/星彩 用户核对；火山琉璃/蓝锥矿/烧蓝黄金 待核实）；分支边归属待确认 |
+| P12 验收与答辩 | ✅ 2026-10-30 | `docs/06-test-plan.md`（含三蛋回归 + 三方对账）、`docs/08-defense.md`、`tools/ui_test.py` 9/9、pytest 31 passed |
 
 **v1.3 推翻/改写的关键结论**：
 
 1. 蛋模型从"分箱概率 + 样本"改为 **单潜变量 t 反解**（D-016）；样本采集取消（D-017）。
-2. 蛋区间在 `pets.breeding.variants[]`，归属规则 = id 前缀 + 0.35/0.40 比值；**覆盖率只有 60.4%**，未过 95% 门槛（D-018 待拍板）。
+2. 蛋区间在 `pets.breeding.variants[]`，归属规则 = id 前缀 + 0.35/0.40 比值；**覆盖率只有 60.4%**；D-018 已拍板 **B**（219 条入库，39 条可疑；产品口径只用 ok 的 180 条）。
 3. 生成列落点从 `weight_bin` 换到 `sprite.stat_total`；`HAVING` 落点从蛋分箱换到 `v_skill_breadth`；奖牌视图拆成成体 `v_medal_threshold` 与蛋重 `v_egg_medal`。
 
 ---

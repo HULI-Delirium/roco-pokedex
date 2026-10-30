@@ -1,1 +1,7 @@
 sprite_id,base_name,display_name,attr1_id,attr2_id,hp,phy_atk,phy_def,mag_atk,mag_def,spd,body_weight_min,body_weight_max,body_height_min,body_height_max,handbook_no,implemented,is_leader_form,source,recorded_at
+5001,,钻石蜗（西瓜碧玺的样子）,,,,,,,,,,,,,,,,用户核对 2026-10-30,2026-10-30
+5047,,钻石蜗（莲花刚玉的样子）,,,,,,,,,,,,,,,,用户核对 2026-10-30,2026-10-30
+5048,,钻石蜗（星彩榴石的样子）,,,,,,,,,,,,,,,,用户核对 2026-10-30,2026-10-30
+5049,,钻石蜗（火山琉璃的样子）,,,,,,,,,,,,,,,,待核实（按 id 顺序推断）,2026-10-30
+5050,,钻石蜗（蓝锥矿的样子）,,,,,,,,,,,,,,,,待核实（按 id 顺序推断）,2026-10-30
+5051,,钻石蜗（烧蓝黄金的样子）,,,,,,,,,,,,,,,,待核实（按 id 顺序推断）,2026-10-30
