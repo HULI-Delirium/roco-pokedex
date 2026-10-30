@@ -30,6 +30,57 @@ py -3.12 -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
 - 局域网演示把 `--host 0.0.0.0`，别人访问 `http://<你的内网IP>:8000`；Windows 防火墙要放行 8000。
 - 发布前把 `.env` 的 `ROCO_ENV` 改成 `prod`，数据库密码换成强密码。
 
+## 1b. 局域网演示（当前采用）
+
+不买服务器/域名，让同一 Wi-Fi 下的手机、平板、别的电脑直接打开。
+
+### 一键启动
+
+```powershell
+.\tools\serve_lan.ps1
+```
+
+脚本会：没构建过就先 `npm run build`，然后监听 `0.0.0.0:8000`，并打印本机/局域网地址。
+
+手动等价命令：
+
+```powershell
+cd frontend ; npm run build ; cd ..
+py -3.12 -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
+```
+
+### 手机访问
+
+1. 手机与电脑连**同一个 Wi-Fi**（访客网络/AP 隔离会互相看不见）。
+2. 电脑上 `ipconfig` 找「IPv4 地址」，例如 `10.135.131.163`。
+3. 手机浏览器打开 `http://10.135.131.163:8000`，或扫 `docs/lan-qr.png`。
+
+当前二维码对应的就是 `http://10.135.131.163:8000`；IP 变了重新生成：
+
+```powershell
+py -3.12 -c "import segno; segno.make('http://新IP:8000').save('docs/lan-qr.png', scale=12, border=3)"
+```
+
+### 打不开时（按顺序排查）
+
+| 检查 | 做法 |
+|---|---|
+| 服务在跑 | 电脑浏览器开 `http://127.0.0.1:8000` |
+| 手机和电脑同网段 | 手机 Wi-Fi 详情里看 IP 前三段是否一致 |
+| Windows 防火墙 | **管理员** PowerShell 执行下面命令，或首次启动时在弹窗点“允许访问” |
+| 网络位置 | 设置 → 网络 → 属性，改成「专用网络」；「公用网络」默认禁止入站 |
+
+```powershell
+New-NetFirewallRule -DisplayName "Roco 8000" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -Profile Private
+```
+
+### 这个模式的边界
+
+- 电脑关机/休眠、脚本窗口关掉，网页就停。
+- 路由器 DHCP 可能换 IP；想固定就在路由器里给这台电脑做「地址保留」。
+- 只能在局域网内访问，外网打不开；要公网再走第 2 节。
+- 没有 HTTPS；局域网演示够用，公网必须配证书。
+
 ## 2. 公网部署（推荐：轻量云服务器 + Caddy）
 
 ### 2.1 机器与系统
