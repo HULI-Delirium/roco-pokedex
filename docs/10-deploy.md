@@ -36,11 +36,24 @@ py -3.12 -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
 
 ### 一键启动
 
-```powershell
-.\tools\serve_lan.ps1
+双击仓库根目录的 **`start_web.bat`**。窗口里会依次打印：
+
+1. Python 3.12 与后端依赖（缺了自动 `pip install`）
+2. 数据库连接 + `sprite=1057 visible=605` 行数
+3. `frontend/dist` 是否存在、是否比 `frontend/src` 旧（需要时自动 `npm run build`）
+4. 端口 8000 是否被占用（同服务在跑就直接复用；别的进程则提示）
+5. 本机/局域网地址、自动刷新 `docs/lan-qr.png`、打开浏览器、前台启动 uvicorn
+
+给 bat 传参即可调试：
+
+```bat
+start_web.bat -Port 8001      :: 换端口
+start_web.bat -Restart        :: 强制重启旧进程
+start_web.bat -NoBrowser      :: 不自动开浏览器
+start_web.bat -SkipBuild      :: 跳过源码时间戳检查
 ```
 
-脚本会：没构建过就先 `npm run build`，然后监听 `0.0.0.0:8000`，并打印本机/局域网地址。
+真正的逻辑在 `tools/serve_lan.ps1`（可读、可改）；关闭窗口或 Ctrl+C 即停止，日志就是窗口输出。
 
 手动等价命令：
 

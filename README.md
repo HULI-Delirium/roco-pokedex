@@ -51,7 +51,9 @@ cd frontend ; npm install ; npm run dev
 
 ## 发布成一个网页
 
-`npm run build` 后直接起 FastAPI 即可（同一端口同时提供网页与 API，无需 CORS）：
+Windows 下双击 **`start_web.bat`**（先检查依赖/数据库/构建，再起服务并打印局域网地址与二维码）。
+
+等价的手动命令（同一端口同时提供网页与 API，无需 CORS）：
 
 ```bash
 cd frontend && npm run build && cd ..
