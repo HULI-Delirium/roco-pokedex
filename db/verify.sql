@@ -43,7 +43,7 @@ SELECT 'A6 type rows != 20', ABS(COUNT(*) - 20)
 FROM type
 UNION ALL
 SELECT 'A9 evolution has material cost', COUNT(*)
-FROM evolution WHERE evolve_condition LIKE '%消耗%'
+FROM evolution WHERE evolve_condition LIKE '%消耗%' OR evolve_condition LIKE '%需准备%材料%'
 UNION ALL
 SELECT 'A7 egg range min > max', COUNT(*)
 FROM sprite_egg_range WHERE weight_min > weight_max OR height_min > height_max
