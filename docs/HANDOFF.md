@@ -16,7 +16,8 @@
 | P6 导入管线 | ✅ 2026-10-27 完成（B 口径） | `tools/import_all.py` + `tools/dbcheck.py` + `docs/import-report.md`；8 表入库（sprite 1065 / sprite_move 20083 / sprite_egg_range 219），断言与孤儿全 0，三蛋回归通过 |
 | P7 后端骨架 | ✅ 2026-10-30 | `backend/`（FastAPI + SQLAlchemy 2 同步 + 统一错误体 + 分页封装）；`docs/05-api.md` 冻结 7 个路径；`pytest` 6 passed；`/health`、`/docs` 实测 200 |
 | 头像素材 | ✅ 2026-10-30 | `frontend/public/portraits/` 621 张 256px webp + manifest（D-019） |
-| P8–P12 | ⬜ | 下一步 P8（属性分层排序） |
+| P8 属性分层筛选 | ✅ 2026-10-30 | `db/queries/sprite_filter.sql`（单条 SQL）+ `/api/sprites`；pytest 4 条断言（火草 → A,B,C,D,E；单选火 → A,B,D）全绿；真实库选火+草 235 条（5/112/118） |
+| P9–P12 | ⬜ | 下一步 P9（详情 + 技能反查） |
 
 **v1.3 推翻/改写的关键结论**：
 

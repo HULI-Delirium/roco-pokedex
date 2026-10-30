@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 0 | GET | `/health` | ✅ 已实现 |
 | 1 | GET | `/api/meta/types` | ✅ 已实现 |
-| 2 | GET | `/api/sprites` | 501（P8） |
+| 2 | GET | `/api/sprites` | ✅ P8 已实现（属性分层排序） |
 | 3 | GET | `/api/sprites/{id}` | 501（P9） |
 | 4 | GET | `/api/moves` | 501（P9） |
 | 5 | GET | `/api/moves/{id}/learners` | 501（P9） |
@@ -46,7 +46,7 @@
 | `implemented` | bool | 否 | `true` 只看已实装（613 条）；不传=全部 1065 |
 | `page` / `size` | int | 否 | 默认 1 / 20，`size ≤ 100` |
 
-响应（P8 实现后）：
+响应（P8 实测，选火+草：total=235，tier 分布 5/112/118）：
 
 ```json
 {

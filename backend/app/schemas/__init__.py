@@ -33,3 +33,32 @@ class TypeOut(BaseModel):
     name: str
     name_en: str
     sort_order: int
+
+
+class TypeRef(BaseModel):
+    id: int
+    name: str
+
+
+class SpriteItem(BaseModel):
+    id: int
+    display_name: str
+    attr1: TypeRef
+    attr2: TypeRef | None
+    stat_total: int
+    implemented: bool
+    tier: int
+    grp: int
+
+
+class TierGroup(BaseModel):
+    tier: int
+    count: int
+
+
+class SpritePage(BaseModel):
+    items: list[SpriteItem]
+    total: int
+    page: int
+    size: int
+    groups: list[TierGroup]

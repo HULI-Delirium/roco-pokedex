@@ -12,12 +12,12 @@ def test_meta_types(client):
     assert [i['sort_order'] for i in items] == sorted(i['sort_order'] for i in items)
 
 
-def test_sprites_stub(client):
-    resp = client.get('/api/sprites', params={'keyword': '治愈兔'})
-    assert resp.status_code == 501
+def test_sprites_contract(client):
+    resp = client.get('/api/sprites', params={'keyword': '治愈兔', 'page': 1, 'size': 5})
+    assert resp.status_code == 200
     body = resp.json()
-    assert body['code'] == 'NOT_IMPLEMENTED'
-    assert 'P8' in body['message']
+    assert set(body) == {'items', 'total', 'page', 'size', 'groups'}
+    assert body['page'] == 1 and body['size'] == 5
 
 
 def test_egg_solve_stub(client):
