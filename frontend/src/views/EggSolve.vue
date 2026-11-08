@@ -1,31 +1,87 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { solveEgg } from '../api'
+import { findEggCandidates, listSprites, solveEgg } from '../api'
+import TypeChip from '../components/TypeChip.vue'
 
+const mode = ref('random')
 const weight = ref(19.618)
 const size = ref(33)
+const keyword = ref('')
 const loading = ref(false)
 const error = ref('')
 const result = ref(null)
+const hits = ref(null)
 const route = useRoute()
 const router = useRouter()
 
-const DEFAULT_ASSUMPTIONS = [
-  '孵化无随机数：蛋的体型百分比 = 出生精灵的体型百分比',
+const RANDOM_ASSUMPTIONS = [
+  '随机蛋（无父母信息）：蛋重与蛋尺寸在该物种区间内随机生成',
+  '候选 = 蛋重、蛋尺寸同时落在该物种的两个区间内',
+  '排序 = 两维到区间中点的归一化距离之和；第一名标“最可能”，只是排序结果，不是概率',
+  '蛋尺寸不能推断个体成体大小或奖牌；成体区间只表示该物种的范围',
+]
+const KNOWN_ASSUMPTIONS = [
+  '明牌蛋（已知物种）：孵化无随机数，蛋的体型百分比 = 出生精灵的体型百分比',
   '体型百分比 t 由体重唯一确定，尺寸是按 t 派生后被取整的',
-  '各候选种族等先验、t 在区间内均匀（正态仅作对照）',
+  '成体与奖牌均由 t 推出；t 在区间内均匀',
 ]
 
+const assumptions = computed(() => (mode.value === 'random' ? RANDOM_ASSUMPTIONS : KNOWN_ASSUMPTIONS))
 const medalText = (m) => ({ big: '大块头', small: '小不点' }[m] || '—')
+
+function switchMode(next) {
+  if (mode.value === next) return
+  mode.value = next
+  result.value = null
+  hits.value = null
+  error.value = ''
+}
+
+function syncQuery(extra = {}) {
+  router.replace({ query: { mode: mode.value, w: String(weight.value), h: String(size.value), ...extra } })
+}
+
+async function submitRandom() {
+  hits.value = null
+  result.value = null
+  syncQuery()
+  hits.value = await findEggCandidates({
+    weight_kg: Number(weight.value),
+    size_cm: Number(size.value),
+    limit: 60,
+  })
+}
+
+async function resolveSprite() {
+  const raw = keyword.value.trim()
+  if (!raw) throw new Error('请填写物种名字或编号')
+  if (/^\d+$/.test(raw)) return Number(raw)
+  const page = await listSprites({ kw: raw, size: 8 })
+  const items = page.items || []
+  const exact = items.find((i) => i.display_name === raw || i.name === raw) || items[0]
+  if (!exact) throw new Error(`找不到“${raw}”`)
+  return exact.id
+}
+
+async function submitKnown() {
+  hits.value = null
+  result.value = null
+  const spriteId = await resolveSprite()
+  syncQuery({ sid: String(spriteId) })
+  result.value = await solveEgg({
+    weight_kg: Number(weight.value),
+    size_cm: Number(size.value),
+    sprite_id: spriteId,
+  })
+}
 
 async function submit() {
   loading.value = true
   error.value = ''
-  result.value = null
-  router.replace({ query: { w: String(weight.value), h: String(size.value) } })
   try {
-    result.value = await solveEgg({ weight_kg: Number(weight.value), size_cm: Number(size.value) })
+    if (mode.value === 'random') await submitRandom()
+    else await submitKnown()
   } catch (e) {
     error.value = e.message
   } finally {
@@ -37,18 +93,27 @@ onMounted(() => {
   if (route.query.w && route.query.h) {
     weight.value = Number(route.query.w)
     size.value = Number(route.query.h)
-    submit()
   }
+  if (route.query.mode === 'known') mode.value = 'known'
+  if (route.query.sid) keyword.value = String(route.query.sid)
+  if (route.query.w && route.query.h) submit()
 })
 </script>
 
 <template>
   <main class="page">
     <h1>蛋反解</h1>
-    <p class="sub">输入蛋重与尺寸，反解体型百分比 t，预测成体体重/身高并判定大块头/小不点。</p>
+    <p class="sub">
+      随机蛋按“重量 + 尺寸双区间命中”列出候选；明牌蛋沿用体型百分比模型。
+    </p>
+
+    <div class="tabs">
+      <button class="tab" :class="{ on: mode === 'random' }" @click="switchMode('random')">随机蛋</button>
+      <button class="tab" :class="{ on: mode === 'known' }" @click="switchMode('known')">明牌蛋</button>
+    </div>
 
     <ul class="assumptions">
-      <li v-for="(a, i) in (result ? result.assumptions : DEFAULT_ASSUMPTIONS)" :key="i">{{ a }}</li>
+      <li v-for="(a, i) in assumptions" :key="i">{{ a }}</li>
     </ul>
 
     <div class="panel">
@@ -61,19 +126,57 @@ onMounted(() => {
           <label>蛋尺寸（cm）</label>
           <input v-model="size" type="number" step="0.1" min="0.1" />
         </div>
-        <button class="btn" :disabled="loading" @click="submit">{{ loading ? '计算中…' : '反解' }}</button>
+        <div v-if="mode === 'known'" class="field" style="min-width: 200px">
+          <label>物种（名字或编号）</label>
+          <input v-model="keyword" type="text" placeholder="如 阿米亚特 或 3014" />
+        </div>
+        <button class="btn" :disabled="loading" @click="submit">
+          {{ loading ? '计算中…' : mode === 'random' ? '查候选' : '反解' }}
+        </button>
       </div>
       <p class="muted" style="margin:10px 0 0">
-        概率只表示“是哪个种族”（区间重叠），不表示“是不是大块头”——后者由 t 唯一确定。
+        <template v-if="mode === 'random'">
+          同一个蛋可能同时符合多个物种；候选只缩小范围，不能判断个体大小。
+        </template>
+        <template v-else>
+          明牌蛋需要知道物种；t、成体与奖牌由体重唯一推出。
+        </template>
       </p>
     </div>
 
     <div v-if="error" class="state error">{{ error }}</div>
 
-    <template v-if="result">
-      <h2 v-if="result.candidates.length">候选（{{ result.candidates.length }}）</h2>
+    <template v-if="mode === 'random' && hits">
+      <h2 v-if="hits.candidates.length">候选（{{ hits.total }}）</h2>
       <div v-else class="state" style="margin-top:18px">
-        输入值不在任何已知区间内——可能不是蛋的数值，或该种族区间尚未解析。
+        没有物种同时命中两个区间——可能超出了已解析的范围。
+      </div>
+
+      <div v-for="(c, i) in hits.candidates" :key="c.sprite_id" class="panel" style="margin-bottom:10px">
+        <div class="candidate">
+          <div class="head">
+            <strong>
+              <RouterLink :to="`/sprites/${c.sprite_id}`">{{ c.display_name }}</RouterLink>
+            </strong>
+            <span v-if="c.is_best" class="badge best">最可能</span>
+            <span v-if="c.quality === 'suspect'" class="badge warn">区间可疑</span>
+            <span class="prob">距中点 {{ c.mid_dist.toFixed(2) }}</span>
+          </div>
+          <div class="kv">
+            <span class="type-row">
+              <TypeChip v-for="t in c.types" :key="t.id" :type="t" />
+            </span>
+            <span>蛋区间 <b>{{ c.egg_range_kg[0] }}–{{ c.egg_range_kg[1] }} kg</b> / <b>{{ c.egg_range_cm[0] }}–{{ c.egg_range_cm[1] }} cm</b></span>
+            <span>成体区间 <b>{{ c.body_range_kg[0] }}–{{ c.body_range_kg[1] }} kg</b> / <b>{{ c.body_range_cm[0] }}–{{ c.body_range_cm[1] }} cm</b></span>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template v-if="mode === 'known' && result">
+      <h2 v-if="result.candidates.length">反解结果</h2>
+      <div v-else class="state" style="margin-top:18px">
+        输入值与这个物种的蛋区间不符。
       </div>
 
       <div v-for="c in result.candidates" :key="c.sprite_id" class="panel" style="margin-bottom:10px">
@@ -86,7 +189,6 @@ onMounted(() => {
             <span class="badge" :class="c.size_ok ? 'ok' : 'warn'">
               残差 {{ c.residual_cm }} cm {{ c.size_ok ? '（尺寸吻合）' : '（尺寸不符）' }}
             </span>
-            <span class="prob">模型概率 {{ (c.prob_model * 100).toFixed(1) }}%</span>
           </div>
           <div class="tbar"><i :style="{ width: Math.min(100, c.t_pct) + '%' }" /></div>
           <div class="kv">

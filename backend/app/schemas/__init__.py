@@ -188,3 +188,24 @@ class EggSolveOut(BaseModel):
     input: EggInput
     assumptions: list[str]
     candidates: list[EggCandidate]
+
+
+class EggCandidateHit(BaseModel):
+    """随机蛋候选：只给区间命中与中点距离，不给概率（D-026）。"""
+    sprite_id: int
+    display_name: str
+    types: list[TypeRef]
+    egg_range_kg: list[float]
+    egg_range_cm: list[float]
+    body_range_kg: list[float]
+    body_range_cm: list[float]
+    mid_dist: float
+    quality: str = 'ok'
+    is_best: bool = False
+
+
+class EggCandidatesOut(BaseModel):
+    input: EggInput
+    assumptions: list[str]
+    total: int
+    candidates: list[EggCandidateHit]

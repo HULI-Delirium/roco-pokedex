@@ -34,6 +34,7 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--w', type=str, required=True)
     ap.add_argument('--h', type=str, required=True)
+    ap.add_argument('--sid', type=int, default=None, help='明牌蛋：已知物种 id')
     ap.add_argument('--db', default=None)
     ap.add_argument('--explain', action='store_true')
     args = ap.parse_args(argv)
@@ -41,7 +42,7 @@ def main(argv: list[str]) -> int:
     env = load_env()
     url = env['ROCO_DB_URL'] if not args.db else 'mysql+pymysql://%s:%s@%s:%s/%s?charset=utf8mb4' % (
         env['ROCO_DB_USER'], env['ROCO_DB_PASSWORD'], env['ROCO_DB_HOST'], env['ROCO_DB_PORT'], args.db)
-    params = {'w': Decimal(args.w), 'h': Decimal(args.h)}
+    params = {'w': Decimal(args.w), 'h': Decimal(args.h), 'sid': args.sid}
 
     engine = create_engine(url)
     with engine.connect() as conn:

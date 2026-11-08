@@ -1,6 +1,6 @@
 -- ============================================================
 -- 蛋反解（P10 核心 SQL，单条完成 t 计算、候选排序、模型概率归一）
--- 参数：:w 蛋重 kg，:h 蛋尺寸 cm（都是 DECIMAL）
+-- 参数：:w 蛋重 kg，:h 蛋尺寸 cm（都是 DECIMAL），:sid 已知物种 id 或 NULL（明牌蛋）
 --
 -- 模型（工程方案 v1.3 §4.5）：
 --   t = (w - weight_min) / (weight_max - weight_min)          ∈ [0,1]
@@ -35,10 +35,13 @@ WITH raw AS (
     WHERE (r.weight_max - r.weight_min) > 0
       AND s.implemented = 1            -- 未实装暂不进入候选（D-020）
       AND :w BETWEEN r.weight_min AND r.weight_max
-      -- 质量门槛与 v_egg_range_qc 同一口径（0.35/0.40 ±1%），此处内联以免视图物化挡住区间索引
-      AND s.body_weight_min > 0 AND s.body_weight_max > 0
-      AND ABS(r.weight_min / s.body_weight_min - 0.35) <= 0.0035
-      AND ABS(r.weight_max / s.body_weight_max - 0.40) <= 0.004
+      AND (:sid IS NULL OR r.sprite_id = :sid)   -- 明牌蛋：指定已知物种（D-026）
+      -- 质量门槛与 v_egg_range_qc 同一口径（0.35/0.40 ±1%），此处内联以免视图物化挡住区间索引；
+      -- 指定物种时跳过门槛，避免“已知物种却查不到”
+      AND (:sid IS NOT NULL OR (
+            s.body_weight_min > 0 AND s.body_weight_max > 0
+        AND ABS(r.weight_min / s.body_weight_min - 0.35) <= 0.0035
+        AND ABS(r.weight_max / s.body_weight_max - 0.40) <= 0.004))
 ),
 calc AS (
     SELECT

@@ -5,6 +5,7 @@ data/upstream/
 *.csv
 !docs/samples/*.csv
 !data/overrides/*.csv
+!data/egg_research/*.csv
 
 # ---- 环境与密钥 ----
 .env

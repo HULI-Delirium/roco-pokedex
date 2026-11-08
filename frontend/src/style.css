@@ -139,6 +139,15 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .badge.big { background: rgba(255, 209, 102, .16); color: var(--big); }
 .badge.small { background: rgba(123, 223, 242, .16); color: var(--small); }
 .badge.none { background: var(--panel-2); color: var(--muted); }
+.badge.best { background: rgba(255, 209, 102, .18); color: var(--big); }
+
+.tabs { display: flex; gap: 8px; margin: 16px 0 6px; }
+.tab {
+  padding: 8px 18px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel-2); color: var(--muted);
+}
+.tab.on { background: #4f8cff; border-color: transparent; color: #fff; }
+.type-row { display: inline-flex; gap: 6px; }
 .badge.ok { background: rgba(99, 210, 151, .16); color: var(--ok); }
 .badge.warn { background: rgba(255, 138, 101, .16); color: var(--warn); }
 

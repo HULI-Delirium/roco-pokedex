@@ -18,7 +18,7 @@
 | 头像素材 | ✅ 2026-10-30 | `frontend/public/portraits/` 621 张 256px webp + manifest（D-019） |
 | P8 属性分层筛选 | ✅ 2026-10-30 | `db/queries/sprite_filter.sql`（单条 SQL）+ `/api/sprites`；pytest 4 条断言（火草 → A,B,C,D,E；单选火 → A,B,D）全绿；真实库选火+草 235 条（5/112/118） |
 | P9 详情与技能反查 | ✅ 2026-10-30 | `/api/sprites/{id}`（3 次固定查询，5–8 ms）+ `/api/moves` + `/api/moves/{id}/learners`（EXISTS）；pytest 14 passed；偷袭 self 23 / stone 105 |
-| P10 蛋反解 | ✅ 2026-10-30 | `db/queries/egg_solve.sql` + `/api/egg/solve`；三蛋回归 t=98.340/99.001/99.968%、成体重 49.022/49.093/49.197、全 big；pytest 23 passed |
+| P10 蛋反解 | ✅ 2026-10-30；**2026-11-08 增随机蛋候选（D-026）** | `db/queries/egg_solve.sql`（明牌蛋，`sprite_id` 可选）+ `db/queries/egg_candidates.sql`（随机蛋双区间+距中点）+ `POST /api/egg/candidates`；三蛋回归不变；pytest 39 passed |
 | P11 前端 | ✅ 2026-10-30 | Vue3+Vite 四页（图鉴/详情/蛋反解/技能），`npm run build` 通过；dev 代理实测 `/api` 与 `/portraits` 均 200 |
 | D-020 产品范围 | ✅ 2026-10-30 | 只暴露已实装 613 只；未实装详情 404，进化/反查/蛋反解同步过滤 |
 | D-021 进化条件 | ✅ 2026-10-30 | 去掉 1114 条「消耗」条件；verify 新增 A9=0；详情页只剩等级/特殊要求 |
@@ -26,7 +26,8 @@
 | D-023 批量正则 | ✅ 2026-10-30 | `evolution_rule.csv`：8 条「需激活第 N 条进化分支」→「突破 N 次」 |
 | D-024 删占位 | ✅ 2026-10-30 | `sprite_delete.csv` 删 8 条 0 种族值占位；sprite 1057 / 可见 605 / evolution 463 |
 | D-025 首领形态命名 | ✅ 2026-10-30 | 6 只钻石蜗补 `display_name`（西瓜/莲花/星彩 用户核对；火山琉璃/蓝锥矿/烧蓝黄金 待核实）；分支边归属待确认 |
-| P12 验收与答辩 | ✅ 2026-10-30 | `docs/06-test-plan.md`（含三蛋回归 + 三方对账）、`docs/08-defense.md`、`tools/ui_test.py` 9/9、pytest 31 passed |
+| P12 验收与答辩 | ✅ 2026-10-30 | `docs/06-test-plan.md`（含三蛋回归 + 三方对账 + D-026 回测）、`docs/08-defense.md`、`tools/ui_test.py` 9/9 |
+| D-026 随机蛋候选 | ✅ 2026-11-08 | 18 例随机蛋证伪单潜变量（t 相关性 0.05/0.012）；随机蛋改双区间候选、距中点排序、无概率；`docs/11-egg-validation.md`；pytest 39 passed |
 
 **v1.3 推翻/改写的关键结论**：
 
