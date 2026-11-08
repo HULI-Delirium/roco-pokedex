@@ -18,7 +18,7 @@
 | `sprite_delete.csv` | 删除占位精灵（默认只删 `stat_total=0`，确需删有数据的填 `force=1`） | sprite_id, force, source, recorded_at |
 | `move_new.csv` | 新增技能 | id, name, type_id, category, cost, power, effect_desc |
 | `sprite_new.csv` | 新增精灵 | id, name(英文 slug), base_name, form_name, family_id **或** family_name, attr1_id, attr2_id, 6 项种族值, body_*, implemented |
-| `sprite_patch.csv` | 修正已有精灵 | sprite_id + 要改的列（种族值/属性/身体区间/图鉴号/implemented…） |
+| `sprite_patch.csv` | 修正已有精灵 | sprite_id + 要改的列（种族值/属性/身体区间/图鉴号/implemented/random_egg_ok…） |
 | `sprite_move_patch.csv` | 增删学习面 | op(add/remove), sprite_id, move_id, learn_method(level/stone/pool), learn_level |
 | `egg_range_patch.csv` | 增删蛋区间 | op(add/remove), sprite_id, variant_id, weight_min/max, height_min/max, hatch_seconds |
 | `evolution_rule.csv` | **批量正则替换**进化条件 | pattern, replacement（回溯引用用 `$1`） |

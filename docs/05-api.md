@@ -177,7 +177,7 @@
   "assumptions": [
     "随机蛋的重量、尺寸都在该物种的蛋区间内随机取值（与成体大小无关）",
     "候选 = 蛋重区间与蛋尺寸区间同时命中的已实装精灵",
-    "按「离区间中点归一化距离」升序，第一名仅表示最典型，不是概率"
+    "区间面积（蛋重区间×尺寸区间）越小越靠前，即区间越窄越“具体”；面积相同再比重心距离；第一名不是概率"
   ],
   "total": 12,
   "candidates": [
@@ -186,7 +186,7 @@
       "types": [{"id":2,"name":"草"}],
       "egg_range_kg": [4.2, 6.1], "egg_range_cm": [30, 39],
       "body_range_kg": [11.0, 17.0], "body_range_cm": [60, 85],
-      "mid_dist": 0.12, "quality": "ok", "is_best": true
+      "egg_area": 35.7, "mid_dist": 0.32, "quality": "ok", "is_best": true
     }
   ]
 }
@@ -195,7 +195,7 @@
 规则与边界：
 
 - 双区间都 `BETWEEN` 才算命中（含端点）；`quality != ok` 的区间标记 `suspect`，仍展示但页面加「区间可疑」徽章；
-- `mid_dist = |w − wc| / (wspan/2) + |h − hc| / (hspan/2)`，`wc/hc` 为区间中点；越小越接近典型值；
+- `egg_area = wspan × hspan`，升序；同一精灵多条区间命中时取面积最小的那条；面积相同再按 `mid_dist = |w − wc| / (wspan/2) + |h − hc| / (hspan/2)` 升序；
 - **不返回 `prob_model`/百分比**：候选之间没有先验可谈，第一名只标「最可能」；
 - `limit` 默认 50、最大 200；候选为空返回 `total: 0` + HTTP 200；
 - 前端 `/egg` 分「随机蛋 / 明牌蛋」两个 tab：随机蛋走本接口，明牌蛋仍走 `/api/egg/solve`（t、成体、奖牌、残差）。

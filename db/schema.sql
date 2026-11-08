@@ -83,6 +83,7 @@ CREATE TABLE sprite (
   handbook_no     SMALLINT UNSIGNED NULL    COMMENT '图鉴编号（PETBASE.pictorial_book_id），可空且非唯一',
   is_leader_form  TINYINT(1)       NOT NULL DEFAULT 0 COMMENT '是否首领形态（pets.is_leader_form）',
   implemented     TINYINT(1)       NOT NULL DEFAULT 1 COMMENT '是否已实装（pets.implemented）；0 共 452 条',
+  random_egg_ok   TINYINT(1)       NOT NULL DEFAULT 1 COMMENT '能否从随机蛋孵化（D-027）；0=特化形态，不进蛋候选',
   PRIMARY KEY (id),
   KEY idx_sprite_family    (family_id),
   KEY idx_sprite_attr1     (attr1_id),
@@ -96,7 +97,8 @@ CREATE TABLE sprite (
   CONSTRAINT chk_sprite_weight CHECK (body_weight_min <= body_weight_max),
   CONSTRAINT chk_sprite_height CHECK (body_height_min <= body_height_max),
   CONSTRAINT chk_sprite_leader CHECK (is_leader_form IN (0, 1)),
-  CONSTRAINT chk_sprite_impl   CHECK (implemented IN (0, 1))
+  CONSTRAINT chk_sprite_impl   CHECK (implemented IN (0, 1)),
+  CONSTRAINT chk_sprite_egg_ok CHECK (random_egg_ok IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
   COMMENT='精灵：地域/首领形态为独立行；成体区间服务奖牌阈值（不是蛋重）';
 

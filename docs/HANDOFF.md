@@ -11,7 +11,7 @@
 |---|---|---|
 | P0–P2 | ✅ | 骨架、数据落地、盘点、事实底座 |
 | P3 数据字典 | ✅ 2026-10-26；**2026-10-27 已打 v1.3 补丁** | `docs/02-data-dictionary.md`（Q-F 改为 variants 归属；§2.7/2.8 换 `sprite_egg_range` + `egg_case`） |
-| P4 ER 与 DDL | ✅ 2026-10-26；**2026-10-27 升 v1.3** | `db/schema.sql`（8 表 / 3 视图 / 12 CHECK / `stat_total` 生成列）、`db/verify.sql`、`docs/03-ER.md`；空库连跑两次零报错，三蛋 SQL 复算通过 |
+| P4 ER 与 DDL | ✅ 2026-10-26；**2026-10-27 升 v1.3** | `db/schema.sql`（8 表 / 4 视图 / 13 CHECK / `stat_total` 生成列）、`db/verify.sql`、`docs/03-ER.md`；空库连跑两次零报错，三蛋 SQL 复算通过 |
 | P5 范式分析 | ✅ 2026-10-30 | `docs/04-normalization.md`（3014 的 22 条 variants 做 0NF→3NF、逐表判定、五问、指出 2 处范式债） |
 | P6 导入管线 | ✅ 2026-10-27 完成（B 口径） | `tools/import_all.py` + `tools/dbcheck.py` + `docs/import-report.md`；8 表入库（sprite 1065 / sprite_move 20083 / sprite_egg_range 219），断言与孤儿全 0，三蛋回归通过 |
 | P7 后端骨架 | ✅ 2026-10-30 | `backend/`（FastAPI + SQLAlchemy 2 同步 + 统一错误体 + 分页封装）；`docs/05-api.md` 冻结 7 个路径；`pytest` 6 passed；`/health`、`/docs` 实测 200 |
@@ -27,7 +27,8 @@
 | D-024 删占位 | ✅ 2026-10-30 | `sprite_delete.csv` 删 8 条 0 种族值占位；sprite 1057 / 可见 605 / evolution 463 |
 | D-025 首领形态命名 | ✅ 2026-10-30 | 6 只钻石蜗补 `display_name`（西瓜/莲花/星彩 用户核对；火山琉璃/蓝锥矿/烧蓝黄金 待核实）；分支边归属待确认 |
 | P12 验收与答辩 | ✅ 2026-10-30 | `docs/06-test-plan.md`（含三蛋回归 + 三方对账 + D-026 回测）、`docs/08-defense.md`、`tools/ui_test.py` 9/9 |
-| D-026 随机蛋候选 | ✅ 2026-11-08 | 18 例随机蛋证伪单潜变量（t 相关性 0.05/0.012）；随机蛋改双区间候选、距中点排序、无概率；`docs/11-egg-validation.md`；pytest 39 passed |
+| D-026 随机蛋候选 | ✅ 2026-11-08 | 18 例随机蛋证伪单潜变量（t 相关性 0.05/0.012）；随机蛋改双区间候选、无概率；`docs/11-egg-validation.md` |
+| D-027 面积排序 + 蛋池 | ✅ 2026-11-08 | 排序改区间面积优先（回测 top-1 10/18、top-3 13/18）；`sprite.random_egg_ok` 排除急急鸭/等一等鸭/燃了鸭；pytest 40 passed |
 
 **v1.3 推翻/改写的关键结论**：
 
@@ -117,7 +118,7 @@
 | 词包 | 产出 | 依赖 | 状态 |
 |---|---|---|---|
 | P3 | `docs/02-data-dictionary.md` | 本文件 §3 | ✅ 2026-10-26 |
-| P4 | `db/schema.sql` + `docs/03-ER.md` | P3 + D-008/三个待定项 | ✅ 2026-10-27（v1.3：8 表 / 4 视图 / 12 CHECK） |
+| P4 | `db/schema.sql` + `docs/03-ER.md` | P3 + D-008/三个待定项 | ✅ 2026-10-27（v1.3）；2026-11-08 升 v1.4（13 CHECK，+`random_egg_ok`） |
 | P5 | `docs/04-normalization.md` | P4 | ✅ |
 | P6 | 导入管线 + `dbcheck.py` | P4 | ✅ |
 | P7 | FastAPI 骨架 + `docs/05-api.md` | P4 | ✅ |

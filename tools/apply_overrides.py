@@ -140,6 +140,7 @@ PATCH_FIELDS = {
     'body_weight_min': Decimal, 'body_weight_max': Decimal,
     'body_height_min': Decimal, 'body_height_max': Decimal,
     'handbook_no': int, 'implemented': int, 'is_leader_form': int,
+    'random_egg_ok': int,
 }
 
 
@@ -150,10 +151,11 @@ def _apply_sprite_patch(cur, rows: list[dict]) -> int:
         sid = int(r['sprite_id'])
         sets, vals = [], []
         for col, typ in PATCH_FIELDS.items():
-            if r.get(col) == '':
+            val = r.get(col)
+            if val is None or val == '':
                 continue
             sets.append('%s = %%s' % col)
-            vals.append(typ(r[col]) if typ is not int else int(r[col]))
+            vals.append(int(val) if typ is int else typ(val))
         if not sets:
             raise ValueError('sprite_patch 第 %d 行（id=%s）没有任何要改的列' % (i, sid))
         cur.execute('SELECT base_name, form_name FROM sprite WHERE id = %s', (sid,))

@@ -49,15 +49,27 @@ def seed():
         _clean(conn)
 
 
-def test_dual_interval_and_midpoint_order(client):
-    # 540/1.5：A 距中点 0.2，B 距中点 0.3333；C 的重量区间不含 540
+def test_dual_interval_and_area_order(client):
+    # 540/1.5：A 面积 100（宽区间），B 面积 36（窄区间），B 先；C 的重量区间不含 540
     body = client.post('/api/egg/candidates', json={'weight_kg': 540, 'size_cm': 1.5}).json()
     ids = [c['sprite_id'] for c in body['candidates']]
-    assert ids[:2] == [910002, 910001]
+    assert ids[:2] == [910001, 910002]
+    assert body['candidates'][0]['egg_area'] == pytest.approx(36.0)
     assert 910003 not in ids
     assert body['candidates'][0]['is_best'] is True
     assert body['candidates'][1]['is_best'] is False
     assert body['total'] == len(ids) == 2
+
+
+def test_random_egg_pool_flag(client):
+    with engine.begin() as conn:
+        conn.execute(text('UPDATE sprite SET random_egg_ok = 0 WHERE id = 910002'))
+    try:
+        body = client.post('/api/egg/candidates', json={'weight_kg': 540, 'size_cm': 1.5}).json()
+        assert 910002 not in [c['sprite_id'] for c in body['candidates']]
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text('UPDATE sprite SET random_egg_ok = 1 WHERE id = 910002'))
 
 
 def test_boundary_inclusive(client):

@@ -38,7 +38,7 @@ KNOWN_ASSUMPTIONS = [
 RANDOM_ASSUMPTIONS = [
     '随机蛋（无父母信息）：蛋重与蛋尺寸在该物种区间内随机生成',
     '候选 = 蛋重、蛋尺寸同时落在该物种的两个区间内',
-    '排序 = 两维到区间中点的归一化距离之和，越靠前越接近中点；“最可能”只是排序第一，不是概率',
+    '排序 = 两个区间的面积（蛋重区间×尺寸区间）越小越靠前——区间越窄越“具体”；面积相同再比重心距离；',
     '蛋尺寸不能推断个体成体大小或奖牌；成体区间只表示该物种的范围',
 ]
 
@@ -79,6 +79,7 @@ def candidates(payload: EggCandidatesIn, db: Session = Depends(get_db)) -> EggCa
             egg_range_cm=[float(r['height_min']), float(r['height_max'])],
             body_range_kg=[float(r['body_weight_min']), float(r['body_weight_max'])],
             body_range_cm=[float(r['body_height_min']), float(r['body_height_max'])],
+            egg_area=float(r['egg_area']),
             mid_dist=float(r['mid_dist']),
             quality=r['quality'],
             is_best=(i == 0),

@@ -199,6 +199,7 @@ class EggCandidateHit(BaseModel):
     egg_range_cm: list[float]
     body_range_kg: list[float]
     body_range_cm: list[float]
+    egg_area: float = 0.0
     mid_dist: float
     quality: str = 'ok'
     is_best: bool = False

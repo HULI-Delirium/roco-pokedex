@@ -18,7 +18,7 @@ const router = useRouter()
 const RANDOM_ASSUMPTIONS = [
   '随机蛋（无父母信息）：蛋重与蛋尺寸在该物种区间内随机生成',
   '候选 = 蛋重、蛋尺寸同时落在该物种的两个区间内',
-  '排序 = 两维到区间中点的归一化距离之和；第一名标“最可能”，只是排序结果，不是概率',
+  '排序 = 两个区间的面积（蛋重区间×尺寸区间）越小越靠前；面积相同再比重心距离',
   '蛋尺寸不能推断个体成体大小或奖牌；成体区间只表示该物种的范围',
 ]
 const KNOWN_ASSUMPTIONS = [
@@ -27,7 +27,11 @@ const KNOWN_ASSUMPTIONS = [
   '成体与奖牌均由 t 推出；t 在区间内均匀',
 ]
 
-const assumptions = computed(() => (mode.value === 'random' ? RANDOM_ASSUMPTIONS : KNOWN_ASSUMPTIONS))
+const assumptions = computed(() => {
+  const server = mode.value === 'random' ? hits.value?.assumptions : result.value?.assumptions
+  if (server && server.length) return server
+  return mode.value === 'random' ? RANDOM_ASSUMPTIONS : KNOWN_ASSUMPTIONS
+})
 const medalText = (m) => ({ big: '大块头', small: '小不点' }[m] || '—')
 
 function switchMode(next) {
@@ -160,7 +164,7 @@ onMounted(() => {
             </strong>
             <span v-if="c.is_best" class="badge best">最可能</span>
             <span v-if="c.quality === 'suspect'" class="badge warn">区间可疑</span>
-            <span class="prob">距中点 {{ c.mid_dist.toFixed(2) }}</span>
+            <span class="prob">区间面积 {{ c.egg_area.toFixed(1) }} · 距中点 {{ c.mid_dist.toFixed(2) }}</span>
           </div>
           <div class="kv">
             <span class="type-row">
