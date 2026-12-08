@@ -4,11 +4,23 @@
 
 1. **图鉴筛选**（精灵级，已实装 605 只；名字 / 编号 / 属性多选）
 2. **属性分层筛选**（五层优先级：双全中 → 纯属性 → 混属性，组间按点选顺序）
-3. **蛋反解**（蛋重 + 尺寸 → 体型百分比 t → 预测成体体重/身高 + 奖牌判定，附拟合残差与三条假设）
+3. **蛋反解**（明牌蛋：蛋重 + 尺寸 → 体型百分比 t → 成体体重/身高 + 奖牌；随机蛋：双区间候选，不给概率）
 4. **技能学习面反查**（本身可学 / 技能石可学，按精灵聚合）
 
 评分重心在**数据库层**：ER、范式、视图、索引、CHECK、生成列、事务、EXISTS 半连接。
 前端够清晰即可，不为了好看牺牲数据库侧的工作量。
+
+## 组员从这里开始
+
+| 你想做的事 | 先读 | 直接动 |
+|---|---|---|
+| 头像 / 插画 / UI 视觉 | [docs/13-art-guide.md](docs/13-art-guide.md) | `frontend/public/portraits/`、`frontend/src/style.css` |
+| 第一次把项目跑起来 | [docs/12-team-onboarding.md](docs/12-team-onboarding.md) | `start_web.bat` |
+| 把仓库推到 GitHub | [docs/14-github-publish.md](docs/14-github-publish.md) | `publish_github.bat` |
+| 改数据 / 后端 / SQL | `AGENTS.md` + `docs/02-data-dictionary.md` | `backend/`、`db/`、`tools/` |
+
+> 仓库**不含**上游原始数据 `data/upstream/`（体积大、非本项目产物），组员需要按 onboarding 文档 §3 自行拉取或找维护者要数据包。
+> 只做美术的同学不需要数据库：用 `frontend/public/portraits/preview.html` 就能预览全部头像。
 
 ## 当前状态
 
@@ -16,12 +28,13 @@
 |---|---|---|
 | 0 | 环境（MySQL 8.4.9 / Python 3.12.10 / Node 24.22.1） | ✅ 完成，见 `docs/00-facts.md` |
 | 2 | M0 数据勘察 → `01-data-inventory.md` + `02-data-dictionary.md` | ✅ 2026-10-26（P3），2026-10-27 按 v1.3 修订 Q-F |
-| 3 | M1 设计 → `db/schema.sql`（v1.3）、`03-ER.md` | ✅ 2026-10-27（8 表 / 4 视图 / 12 CHECK，空库两跑零报错） |
+| 3 | M1 设计 → `db/schema.sql`（v1.4）、`03-ER.md` | ✅ 2026-10-27（8 表 / 4 视图 / 13 CHECK，空库两跑零报错） |
 | 3b | `04-normalization.md` | ✅ 2026-10-30 |
 | 4–5 | M2 导入管线 + 后端骨架 | ✅ P6 导入（8 表）；✅ P7 后端骨架 + `docs/05-api.md` |
 | 6–7 | M3 四个核心查询 + M4 前端 | ✅ P8/P9/P10 + P11 四页（`npm run build` 通过） |
 | 8 | M5 验收与答辩材料 | ✅ 2026-10-30（`06-test-plan.md`、`08-defense.md`） |
-| 9 | 发布 | ✅ 生产模式已验证；上线见 `docs/10-deploy.md`（需自备服务器/域名） |
+| 9 | 发布 | ✅ 生产模式 + `start_web.bat` 局域网演示（见 `docs/10-deploy.md`；公网需自备服务器/域名） |
+| 10 | 组员协作 | ✅ 2026-12：`docs/12-team-onboarding.md`、`docs/13-art-guide.md`、`docs/14-github-publish.md`、`publish_github.bat` |
 
 数据已落地：`data/upstream/public/data`（BinData 745 json / pets 1065 / tables 12）；`data/selected/` 快照 9 个文件 + `docs/selected-sha256.csv`。
 
@@ -78,9 +91,10 @@ data/selected/         实际用到的文件快照 + sha256 + 抓取日期
 tools/                 inspect_json.py 等一次性脚本
 backend/app/           FastAPI 应用
 frontend/src/          Vue 应用
-frontend/public/portraits/  精灵头像（621 张 256px webp，来自上游 assets，仅课设使用）
+frontend/public/portraits/  精灵头像（621 张 256px webp）+ manifest + preview.html 头像墙
 docs/screens/          四页截图（P11 验收，1440×1100）
 data/overrides/        人工补丁 CSV（来源可追溯，导入时重放）
+publish_github.bat     一键推送到 GitHub（内部调用 tools/publish_github.ps1）
 ```
 
 ## 文档索引
@@ -97,6 +111,11 @@ data/overrides/        人工补丁 CSV（来源可追溯，导入时重放）
 | `docs/07-ui-spec.md` | 设计 token 与四页规格 | M4 |
 | `docs/08-defense.md` | 答辩材料（知识点→行号 / 演示脚本 / 问答） | M5 |
 | `docs/09-data-maintenance.md` | 人工补丁与版本同步手册 | 持续 |
+| `docs/10-deploy.md` | 本机/局域网/公网部署与域名备忘 | 发布 |
+| `docs/11-egg-validation.md` | 18 例随机蛋验证与蛋模型结论 | D-026 |
+| `docs/12-team-onboarding.md` | 组员上手：环境、数据、运行、分支与 PR | 协作 |
+| `docs/13-art-guide.md` | 头像/UI 美术规范与替换流程 | 协作 |
+| `docs/14-github-publish.md` | 直连 GitHub 发布与网络排查 | 协作 |
 | `docs/import-report.md` | 导入对账报告 | M2 |
 | `docs/DECISIONS.md` | 决策记录（含放弃的备选与原因） | 持续 |
 

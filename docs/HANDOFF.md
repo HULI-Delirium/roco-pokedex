@@ -127,3 +127,4 @@
 | P12 | 验收与答辩 | 全部 | ✅ 2026-10-30 |
 | 维护 | 首领形态分支映射与人工纠错 | D-025 | ✅ 6 组已重连；深渊罗隐/高帽鹬者待补 |
 | 发布 | 单端口生产模式 + `start_web.bat` 一键局域网 + `docs/10-deploy.md` | 前端 dist | ✅ 2026-10-30 本机 8000/局域网已验证；**决定不买服务器和域名**，课设用局域网演示 |
+| 协作 | 组员 onboarding / 美术指南 / GitHub 发布 | 仓库 | ✅ 2026-12-08：`docs/12`、`docs/13`、`docs/14`、`publish_github.bat`、`tools/check_portraits.py`、`portraits/preview.html` |

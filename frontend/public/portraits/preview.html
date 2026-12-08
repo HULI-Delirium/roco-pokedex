@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>头像预览 · 洛克王国数据平台</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0e1120; --panel:#171b2e; --line:#2a3150; --text:#e9ecf8; --muted:#98a0bd; --accent:#6ea8fe; --warn:#ff8a65; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif; }
+  .page { max-width:1240px; margin:0 auto; padding:24px 20px 64px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .bar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+  input { flex:1 1 280px; padding:8px 12px; border-radius:10px; border:1px solid var(--line);
+          background:var(--panel); color:var(--text); outline:none; }
+  input:focus { border-color:var(--accent); }
+  .count { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px;
+          display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .card img { width:96px; height:96px; object-fit:contain; image-rendering:auto; }
+  .card .slug { font-size:12px; color:var(--muted); word-break:break-all; text-align:center; }
+  .card.bad { border-color:var(--warn); }
+  .card.bad .slug { color:var(--warn); }
+  .badge { display:none; font-size:11px; color:var(--warn); border:1px solid var(--warn);
+           border-radius:999px; padding:0 6px; }
+  .card.bad .badge { display:inline-block; }
+  .empty { color:var(--muted); padding:40px 0; text-align:center; }
+  footer { margin-top:32px; color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>头像预览</h1>
+  <p class="sub">只读 <code>manifest.json</code> 与同目录图片，不需要数据库。用 <code>py -3.12 -m http.server 8080 --directory frontend/public/portraits</code> 打开本页。</p>
+  <div class="bar">
+    <input id="q" placeholder="按 slug 过滤，例如 amiyate / yajiji / shouling" autocomplete="off">
+    <span class="count" id="count">加载中…</span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>没有匹配的 slug</div>
+  <footer>规格：256×256、RGBA、WebP q80；文件名必须等于 <code>sprite.name</code>。红线卡片表示图片缺失或无法解码。</footer>
+</div>
+<script>
+(async function () {
+  const grid = document.getElementById('grid');
+  const count = document.getElementById('count');
+  const empty = document.getElementById('empty');
+  const q = document.getElementById('q');
+  let slugs = [];
+
+  try {
+    const res = await fetch('manifest.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('manifest.json HTTP ' + res.status);
+    const data = await res.json();
+    slugs = Array.isArray(data.slugs) ? data.slugs : [];
+  } catch (err) {
+    count.textContent = '读取 manifest.json 失败：' + err.message;
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const slug of slugs) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.slug = slug;
+
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.width = 96;
+    img.height = 96;
+    img.alt = slug;
+    img.src = encodeURIComponent(slug) + '.webp';
+    img.onerror = () => card.classList.add('bad');
+
+    const name = document.createElement('div');
+    name.className = 'slug';
+    name.textContent = slug;
+
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = '缺失';
+
+    card.append(img, name, badge);
+    frag.appendChild(card);
+  }
+  grid.appendChild(frag);
+
+  function render() {
+    const kw = q.value.trim().toLowerCase();
+    let shown = 0;
+    for (const card of grid.children) {
+      const hit = !kw || card.dataset.slug.includes(kw);
+      card.hidden = !hit;
+      if (hit) shown++;
+    }
+    count.textContent = '共 ' + slugs.length + ' 张 · 显示 ' + shown + ' 张';
+    empty.hidden = shown !== 0;
+  }
+
+  q.addEventListener('input', render);
+  render();
+})();
+</script>
+</body>
+</html>
