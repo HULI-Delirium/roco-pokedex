@@ -1,7 +1,7 @@
 # 组员上手指南（Onboarding）
 
 > 读者：第一次拿到本仓库的组员（美术 / 前端 / 数据 / 文档）。
-> 维护者把仓库地址填在这里：`<https://github.com/____/roco-pokedex>`。
+> 仓库地址：<https://github.com/HULI-Delirium/roco-pokedex>（**private**，需要维护者把你加成协作者才能 clone）。
 > 项目规则以 [`AGENTS.md`](../AGENTS.md) 为准；本文件只讲「怎么把项目跑起来、怎么改、怎么交」。
 
 ## 0. 先看这张表：你该动哪里
@@ -18,7 +18,7 @@
 ## 1. 克隆仓库
 
 ```powershell
-git clone <仓库地址> roco-pokedex
+git clone https://github.com/HULI-Delirium/roco-pokedex.git roco-pokedex
 cd roco-pokedex
 ```
 

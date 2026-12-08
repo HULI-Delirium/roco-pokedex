@@ -1,5 +1,11 @@
 # DSH shell 故障交接单（EXECUTOR_UNAVAILABLE）
 
+> **2026-12-08 18:26 已解决（保留作故障档案）**：新会话改用
+> `C:\Users\BULI\Documents\deepseek-harness\default-workspace` 作为启动 workspace（不再与
+> `DSH_HOME=C:\Users\BULI\.dsh` 重合），`ops_bash` 立即恢复正常，`pwd` 与 `git` 均可执行。
+> 未重装 DSH、未重建便携树、未改任何配置——印证了 §2 的推断：**启动时 workspace 与 DSH_HOME 重合**才是根因。
+> 后续会话启动 DSH 时，workspace 一律选项目目录或中立的空目录，不要选 `.dsh` 本身。
+
 > 写于 2026-12-08 18:25（Asia/Shanghai）。
 > 用途：本会话的 shell 工具彻底不可用，无法 `git commit/push`。开新会话时把本文件连同
 > §7 的 prompt 一起交给新助手，先修 shell，再完成仓库发布。
