@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .api import egg, meta, moves, sprites
+from .api import analysis, combinations, egg, evolution, matchups, meta, moves, sprites
 from .db import SessionLocal
 from .schemas import Health
 
@@ -28,13 +28,14 @@ mimetypes.add_type('image/webp', '.webp')
 app = FastAPI(
     title='洛克王国：世界 · 精灵数据平台 API',
     version=VERSION,
-    description='图鉴筛选 / 属性分层 / 蛋反解 / 技能学习面。',
+    description='图鉴筛选 / 蛋反解 / 组合反查 / 精灵对比与排行 / 进化路径 / 属性分析。',
 )
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 STATUS_CODE_MAP = {
     400: 'BAD_REQUEST',
     404: 'NOT_FOUND',
+    409: 'DATA_CONFLICT',
     422: 'VALIDATION_ERROR',
     501: 'NOT_IMPLEMENTED',
     500: 'INTERNAL_ERROR',
@@ -81,6 +82,10 @@ app.include_router(meta.router)
 app.include_router(sprites.router)
 app.include_router(moves.router)
 app.include_router(egg.router)
+app.include_router(analysis.router)
+app.include_router(evolution.router)
+app.include_router(combinations.router)
+app.include_router(matchups.router)
 
 # ---- 生产模式：同一个进程同时提供前端（frontend/dist）----
 # 开发时前端跑 Vite（5173）→ /api 代理到 8000；发布时先 npm run build，
@@ -102,4 +107,3 @@ if (DIST / 'index.html').exists():
         if full_path and target.is_file() and DIST.resolve() in target.parents:
             return FileResponse(target)
         return FileResponse(DIST / 'index.html')
-
