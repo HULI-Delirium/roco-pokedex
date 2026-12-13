@@ -1,11 +1,36 @@
 <script setup>
-import { computed } from 'vue'
 import { typeColor } from '../typeColors'
 
-const props = defineProps({ type: { type: Object, required: true } })
-const color = computed(() => typeColor(props.type.id))
+defineProps({ type: { type: Object, required: true }, iconOnly: Boolean })
+
+// 属性图案按 id 索引，筛选器和卡片共用。
+const symbols = {
+  1: 'M12 1l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z',
+  2: 'M21 2C12 5 1 3 3 16l1 2L15 9 6 20c13 3 16-8 15-18ZM3 18l3 2-4 3Z',
+  3: 'M10 1c1 6-7 9-7 14 0 4 3 7 7 8-3-4 2-6 2-10 3 3 5 6 2 10 9-2 9-12 4-17 0 3-1 4-2 4-1-4-2-7-6-9Z',
+  4: 'M12 1C9 6 4 10 4 15a8 8 0 0 0 16 0c0-5-5-9-8-14ZM7 14h2c0 2 1 3 3 4v2c-3 0-5-3-5-6Z',
+  5: 'M12 0l3 8 7-4-5 6 7 2-7 2 4 7-7-4-2 7-2-7-7 4 4-7-7-2 7-2-5-6 7 4Z',
+  6: 'M0 20 9 4l4 7-5 9Zm11 0 6-11 7 11Z',
+  7: 'M11 1h2v4l3-2 1 2-4 3v2l6-3 1-4 2 1-1 4 3 2-1 2-4-2-4 2 4 2 4-2 1 2-3 2 1 4-2 1-1-4-6-3v2l4 3-1 2-3-2v4h-2v-4l-3 2-1-2 4-3v-2l-6 3-1 4-2-1 1-4-3-2 1-2 4 2 4-2-4-2-4 2-1-2 3-2-1-4 2-1 1 4 6 3V8L7 5l1-2 3 2Z',
+  8: 'M3 21q1-7 9-9L8 9l8-8v5l6 1-2 6-6 1 4 1-4 3 4 4-8-2-2-4Z',
+  9: 'M13 1 3 14h7l-1 9L21 9h-8l4-8Z',
+  10: 'M5 16a8 8 0 1 1 14 0l-2 1v4H7v-4Zm2-5a2 2 0 1 0 4 0 2 2 0 1 0-4 0Zm6 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z',
+  11: 'M7 2l3 3h4l3-3 2 1-3 4 2 2 4-2v3l-3 2v2h4v2h-4l3 4-2 1-3-3a6 6 0 0 1-10 0l-3 3-2-1 3-4H1v-2h4v-2l-3-2V7l4 2 2-2-3-4Zm4 8v9h2v-9Z',
+  12: 'M4 12V6h3v4h1V3h3v7h1V2h3v8h1V5h3v9l-3 7H8l-6-8V9h1Z',
+  13: 'M1 4q8 3 21-2-2 6-12 8l10-1q-2 5-12 6l8 1q-2 4-10 5Z',
+  14: 'M12 22 3 13C-4 5 7-2 12 6c5-8 16-1 9 7Z',
+  15: 'M3 21V11a9 9 0 0 1 18 0v10l-4-3-3 4-4-4-4 4ZM7 10v4h3v-4Zm7 0v4h3v-4Z',
+  16: 'M21 16A10 10 0 0 1 8 2a10.5 10.5 0 1 0 13 14ZM17 2l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z',
+  17: 'M9 1h6l1 3 4 1 3 5-2 2 2 3-3 5-4-1-1 4H9l-1-4-4 1-3-5 2-3-2-2 3-5 4-1Zm-1 11a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z',
+  18: 'M12 1 22 11 12 23 2 11Zm0 5L6 11l6 7 6-7Z',
+}
 </script>
 
 <template>
-  <span class="type-chip" :style="{ background: color }">{{ type.name }}</span>
+  <span class="type-chip" :style="{ '--type': typeColor(type.id) }">
+    <svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+      <path :d="symbols[type.id] || symbols[1]" />
+    </svg>
+    <template v-if="!iconOnly">{{ type.name }}</template>
+  </span>
 </template>

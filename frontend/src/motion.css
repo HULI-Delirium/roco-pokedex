@@ -1,0 +1,96 @@
+/* 交互反馈和环境动效分开控制。风铃仅控制持续播放的场景。 */
+.notebook .tabs {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+  padding: 4px; border: none; background: #f6f1e2; border-radius: 14px;
+}
+.notebook .tabs::before {
+  content: ""; position: absolute; inset: 4px auto 4px 4px; width: calc(50% - 4px);
+  background: #8d5b1c; border-radius: 11px; box-shadow: 0 2px 5px #77471530;
+  transition: transform .2s cubic-bezier(.2,.75,.28,1);
+}
+.notebook .tabs.known::before { transform: translateX(100%); }
+.notebook .tabs button { position: relative; background: transparent; color: #785122; }
+.notebook .tabs button[aria-pressed=true] { color: white; }
+.notebook .tabs button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.chip .type-chip { transition: background .14s, box-shadow .14s; }
+.unfold {
+  pointer-events: none; position: absolute; inset: -1px; z-index: 1;
+  border-radius: inherit; border: 2px solid #efb33e; box-shadow: 0 0 10px #ffd46492;
+  transform-origin: top left;
+}
+.card.rediscovered:focus { border-color: #e9ab35; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-grid, .split, .move-index { animation: reveal .18s ease-out; }
+  .chip.active { animation: select-chip .24s ease-out; }
+  .card.rediscovered { animation: find-card .58s ease-out; }
+  .bar i, .tbar i {
+    transform-origin: left;
+    animation: fill-bar .28s cubic-bezier(.22,.72,.31,1) calc(25ms * var(--step, 0)) backwards;
+  }
+  .stamp { animation: stamp .28s ease-out .14s backwards; }
+  .move-index tr.chosen { animation: highlight .36s ease-out; }
+}
+
+.wind :is(.tabs button, .subjects a) { position: relative; overflow: hidden; }
+.wind :is(.tabs [aria-pressed=true], .subjects .selected)::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(112deg, transparent 28%, #ffc94966 43%, #fffabada 50%, #ffcd5055 57%, transparent 72%) 100% 0 / 300% 100% no-repeat;
+  animation: gilt .25s ease-out both;
+}
+@keyframes gilt {
+  from { background-position: 100% 0; opacity: 0; }
+  30%, 70% { opacity: 1; }
+  to { background-position: 0 0; opacity: 0; }
+}
+@keyframes reveal {
+  from { opacity: .45; }
+}
+@keyframes select-chip {
+  0% { transform: scale(.94); }
+  54% { transform: scale(1.035); }
+}
+@keyframes find-card {
+  30% { border-color: #d69719; box-shadow: 0 0 0 3px #ffcf68, 0 4px 16px #f8bd5185; }
+}
+@keyframes fill-bar {
+  from { transform: scaleX(0); }
+}
+@keyframes stamp {
+  from { opacity: .2; transform: scale(1.24) rotate(-7deg); }
+  65% { transform: scale(.95) rotate(1deg); }
+}
+@keyframes highlight {
+  from { background: #ffedbd; }
+}
+
+/* 选中时仅回应触发的按钮，不让整列卡片一起运动。 */
+.wind .compare-btn[aria-pressed=true] .icon { animation:lock-star .34s ease-out; }
+.wind .basket b { animation:seal-number .33s ease-out; }
+.wind .compare-btn[aria-pressed=true] { position:relative; }
+.wind .compare-btn[aria-pressed=true]::after {
+  content:""; position:absolute; width:5px; height:5px; border-radius:50%;
+  box-shadow:0 -23px #eeb24a,19px -9px #ffdc68,17px 13px #ffc551,0 22px #fedb77,-17px 13px #ffc158,-19px -9px #da922e;
+  animation:seal-stars .44s ease-out both; pointer-events:none;
+}
+@keyframes seal-stars {
+  0% { transform:scale(.36) rotate(-17deg); opacity:0; }
+  32% { opacity:1; }
+  to { transform:scale(1.32) rotate(14deg); opacity:0; }
+}
+@keyframes lock-star { from { transform:scale(.55) rotate(-42deg); } 56% { transform:scale(1.18) rotate(6deg); } }
+@keyframes seal-number { 48% { transform:translateY(-3px) scale(1.14); color:#ffe078; } }
+@media(hover:hover) {
+  .wind .nav a:hover .icon, .wind .chime:hover svg { animation:tip-icon .39s ease-out; }
+  .wind :is(.finder button,.toolbar .btn):hover svg { transform:scale(1.12) rotate(6deg); }
+  .wind :is(.finder button,.toolbar .btn) svg { transition:transform .2s ease-out; }
+  .wind .card .card-art::after { transition:opacity .2s; }
+  .wind .card:hover .card-art::after { opacity:.9; }
+  .wind .chip:hover svg { animation:tip-icon .38s ease-out; }
+  .wind .btn:enabled:hover { transform:translateY(-2px); }
+  .wind .btn:enabled:active { transform:scale(.98); }
+}
+@keyframes tip-icon {
+  36% { transform:translateY(-2px) rotate(-12deg); }
+  74% { transform:rotate(6deg); }
+}

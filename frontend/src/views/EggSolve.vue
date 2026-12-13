@@ -2,12 +2,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { findEggCandidates, listSprites, solveEgg } from '../api'
+import GuideHeading from '../components/GuideHeading.vue'
 import TypeChip from '../components/TypeChip.vue'
 
 const mode = ref('random')
 const weight = ref(19.618)
 const size = ref(33)
 const keyword = ref('')
+const choices = ref([])
 const loading = ref(false)
 const error = ref('')
 const result = ref(null)
@@ -37,6 +39,7 @@ const medalText = (m) => ({ big: '大块头', small: '小不点' }[m] || '—')
 function switchMode(next) {
   if (mode.value === next) return
   mode.value = next
+  choices.value = []
   result.value = null
   hits.value = null
   error.value = ''
@@ -58,14 +61,16 @@ async function submitRandom() {
 }
 
 async function resolveSprite() {
-  const raw = keyword.value.trim()
+  const raw = keyword.value.trim().replaceAll('(', '（').replaceAll(')', '）')
   if (!raw) throw new Error('请填写物种名字或编号')
   if (/^\d+$/.test(raw)) return Number(raw)
-  const page = await listSprites({ kw: raw, size: 8 })
-  const items = page.items || []
-  const exact = items.find((i) => i.display_name === raw || i.name === raw) || items[0]
-  if (!exact) throw new Error(`找不到“${raw}”`)
-  return exact.id
+  const { items, total } = await listSprites({ keyword: raw, size: 100 })
+  if (!total) throw new Error(`找不到“${raw}”`)
+  const exact = items.filter(i => i.display_name === raw || i.name === raw.toLowerCase())
+  if (total === items.length && exact.length === 1) return exact[0].id
+  if (total === 1) return items[0].id
+  choices.value = items.slice(0, 8)
+  throw new Error('匹配到多个形态，请选择物种，或输入完整名称或精灵 ID。')
 }
 
 async function submitKnown() {
@@ -81,6 +86,8 @@ async function submitKnown() {
 }
 
 async function submit() {
+  if (loading.value) return
+  choices.value = []
   loading.value = true
   error.value = ''
   try {
@@ -106,57 +113,61 @@ onMounted(() => {
 
 <template>
   <main class="page">
-    <h1>蛋反解</h1>
-    <p class="sub">
-      随机蛋按“重量 + 尺寸双区间命中”列出候选；明牌蛋沿用体型百分比模型。
-    </p>
+    <GuideHeading theme="egg" title="蛋反解">
+      随机蛋按重量和尺寸查候选，明牌蛋可预测成体与奖牌。
+    </GuideHeading>
 
-    <div class="tabs">
-      <button class="tab" :class="{ on: mode === 'random' }" @click="switchMode('random')">随机蛋</button>
-      <button class="tab" :class="{ on: mode === 'known' }" @click="switchMode('known')">明牌蛋</button>
+    <div class="panel notebook">
+      <section>
+        <div class="tabs" :class="{ known: mode === 'known' }">
+          <button :disabled="loading" :aria-pressed="mode === 'random'" @click="switchMode('random')">随机蛋</button>
+          <button :disabled="loading" :aria-pressed="mode === 'known'" @click="switchMode('known')">明牌蛋</button>
+        </div>
+        <form class="form-row" @submit.prevent="submit" novalidate>
+          <label>蛋重（kg）
+            <input :readonly="loading" v-model="weight" type="number" step="0.001" min="0.001" />
+          </label>
+          <label>蛋尺寸（cm）
+            <input :readonly="loading" v-model="size" type="number" step="0.1" min="0.1" />
+          </label>
+          <label v-if="mode === 'known'">物种（名字或精灵 ID）
+            <input :readonly="loading" v-model="keyword" type="text" placeholder="如 阿米亚特 或 3014" @input="error=''; choices=[]" />
+          </label>
+          <button class="btn" :disabled="loading">
+            {{ loading ? '计算中…' : mode === 'random' ? '查候选' : '反解' }}
+          </button>
+        </form>
+        <p class="muted">
+          <template v-if="mode === 'random'">
+            同一个蛋可能同时符合多个物种；候选只缩小范围，不能判断个体大小。
+          </template>
+          <template v-else>
+            明牌蛋需要知道物种；t、成体与奖牌由体重唯一推出。
+          </template>
+        </p>
+      </section>
+      <aside>
+        <h2>孵化笔记</h2>
+        <ul class="assumptions">
+          <li v-for="a in assumptions" :key="a">{{ a }}</li>
+        </ul>
+      </aside>
     </div>
 
-    <ul class="assumptions">
-      <li v-for="(a, i) in assumptions" :key="i">{{ a }}</li>
-    </ul>
-
-    <div class="panel">
-      <div class="form-row">
-        <div class="field">
-          <label>蛋重（kg）</label>
-          <input v-model="weight" type="number" step="0.001" min="0.001" />
-        </div>
-        <div class="field">
-          <label>蛋尺寸（cm）</label>
-          <input v-model="size" type="number" step="0.1" min="0.1" />
-        </div>
-        <div v-if="mode === 'known'" class="field" style="min-width: 200px">
-          <label>物种（名字或编号）</label>
-          <input v-model="keyword" type="text" placeholder="如 阿米亚特 或 3014" />
-        </div>
-        <button class="btn" :disabled="loading" @click="submit">
-          {{ loading ? '计算中…' : mode === 'random' ? '查候选' : '反解' }}
-        </button>
-      </div>
-      <p class="muted" style="margin:10px 0 0">
-        <template v-if="mode === 'random'">
-          同一个蛋可能同时符合多个物种；候选只缩小范围，不能判断个体大小。
-        </template>
-        <template v-else>
-          明牌蛋需要知道物种；t、成体与奖牌由体重唯一推出。
-        </template>
-      </p>
+    <div v-if="error" class="panel egg-error" role="alert">
+      <p class="error">{{ error }}</p>
+      <button v-for="s in choices" :key="s.id" @click="keyword=String(s.id); submit()">
+        {{ s.display_name }} · #{{ s.id }}
+      </button>
     </div>
-
-    <div v-if="error" class="state error">{{ error }}</div>
 
     <template v-if="mode === 'random' && hits">
       <h2 v-if="hits.candidates.length">候选（{{ hits.total }}）</h2>
-      <div v-else class="state" style="margin-top:18px">
+      <div v-else class="state">
         没有物种同时命中两个区间——可能超出了已解析的范围。
       </div>
 
-      <div v-for="(c, i) in hits.candidates" :key="c.sprite_id" class="panel" style="margin-bottom:10px">
+      <div v-for="c in hits.candidates" :key="c.sprite_id" class="panel egg-result">
         <div class="candidate">
           <div class="head">
             <strong>
@@ -179,17 +190,17 @@ onMounted(() => {
 
     <template v-if="mode === 'known' && result">
       <h2 v-if="result.candidates.length">反解结果</h2>
-      <div v-else class="state" style="margin-top:18px">
+      <div v-else class="state">
         输入值与这个物种的蛋区间不符。
       </div>
 
-      <div v-for="c in result.candidates" :key="c.sprite_id" class="panel" style="margin-bottom:10px">
+      <div v-for="c in result.candidates" :key="c.sprite_id" class="panel egg-result">
         <div class="candidate">
           <div class="head">
             <strong>
               <RouterLink :to="`/sprites/${c.sprite_id}`">{{ c.display_name }}</RouterLink>
             </strong>
-            <span class="badge" :class="c.medal || 'none'">{{ medalText(c.medal) }}</span>
+            <span class="badge" :class="[c.medal || 'none', { stamp: c.medal === 'big' || c.medal === 'small' }]">{{ medalText(c.medal) }}</span>
             <span class="badge" :class="c.size_ok ? 'ok' : 'warn'">
               残差 {{ c.residual_cm }} cm {{ c.size_ok ? '（尺寸吻合）' : '（尺寸不符）' }}
             </span>
