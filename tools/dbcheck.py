@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from import_all import connect  # noqa: E402  复用 .env 解析
 
-TABLES = ('type', 'family', 'sprite', 'move', 'evolution', 'sprite_move', 'sprite_egg_range', 'egg_case')
+TABLES = ('type', 'family', 'sprite', 'move', 'evolution', 'sprite_move', 'sprite_egg_range', 'egg_case', 'type_rule_set', 'type_matchup')
 
 
 def run_verify(cur) -> bool:

@@ -13,11 +13,15 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP VIEW IF EXISTS v_sprite_type_member;
+DROP VIEW IF EXISTS v_sprite_stat_valid;
 DROP VIEW  IF EXISTS v_skill_breadth;
 DROP VIEW  IF EXISTS v_egg_range_qc;
 DROP VIEW  IF EXISTS v_egg_medal;
 DROP VIEW  IF EXISTS v_medal_threshold;
 DROP VIEW  IF EXISTS v_egg_stats;   -- v1.2 遗留，v1.3 起由 v_egg_medal 取代
+DROP TABLE IF EXISTS type_matchup;
+DROP TABLE IF EXISTS type_rule_set;
 DROP TABLE IF EXISTS egg_case;
 DROP TABLE IF EXISTS sprite_egg_range;
 DROP TABLE IF EXISTS egg_sample;
@@ -243,3 +247,49 @@ CREATE VIEW v_skill_breadth AS
 SELECT sprite_id, COUNT(*) AS cnt
 FROM sprite_move
 GROUP BY sprite_id;
+
+-- 第二阶段。升级脚本只读取指定名称的 CREATE 语句。
+CREATE VIEW v_sprite_stat_valid AS
+SELECT id, hp, phy_atk, phy_def, mag_atk, mag_def, spd, stat_total, is_leader_form
+FROM sprite
+WHERE implemented=1 AND stat_total>0;
+
+CREATE VIEW v_sprite_type_member AS
+SELECT id AS sprite_id, attr1_id AS type_id FROM sprite WHERE implemented=1
+UNION ALL
+SELECT id, attr2_id FROM sprite WHERE implemented=1 AND attr2_id IS NOT NULL;
+
+-- 克制规则独立于精灵快照。唯一函数索引只允许一个已核验版本。
+CREATE TABLE type_rule_set (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  version_label VARCHAR(96) NOT NULL,
+  source_ref VARCHAR(768) NOT NULL,
+  source_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  verified_at DATE NULL,
+  status ENUM('pending','verified','retired') NOT NULL DEFAULT 'pending',
+  dual_weak_multiplier DECIMAL(4,2) NOT NULL,
+  dual_resist_multiplier DECIMAL(4,2) NOT NULL,
+  mixed_multiplier DECIMAL(4,2) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_rule_label (version_label),
+  UNIQUE KEY uk_one_verified ((IF(status='verified',1,NULL))),
+  CONSTRAINT chk_rule_source CHECK (CHAR_LENGTH(TRIM(source_ref))>0 AND source_sha256 REGEXP '^[a-f0-9]{64}$'),
+  CONSTRAINT chk_rule_date CHECK (status<>'verified' OR verified_at IS NOT NULL),
+  CONSTRAINT chk_dual_weak CHECK (dual_weak_multiplier>1),
+  CONSTRAINT chk_dual_resist CHECK (dual_resist_multiplier>0 AND dual_resist_multiplier<1),
+  CONSTRAINT chk_dual_mixed CHECK (mixed_multiplier>0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE type_matchup (
+  rule_set_id INT UNSIGNED NOT NULL,
+  attack_type_id TINYINT UNSIGNED NOT NULL,
+  defense_type_id TINYINT UNSIGNED NOT NULL,
+  multiplier DECIMAL(4,2) NOT NULL,
+  PRIMARY KEY (rule_set_id,attack_type_id,defense_type_id),
+  KEY idx_matchup_defense (rule_set_id,defense_type_id,attack_type_id),
+  CONSTRAINT fk_matchup_rule FOREIGN KEY (rule_set_id) REFERENCES type_rule_set(id),
+  CONSTRAINT fk_matchup_attack FOREIGN KEY (attack_type_id) REFERENCES type(id),
+  CONSTRAINT fk_matchup_defense FOREIGN KEY (defense_type_id) REFERENCES type(id),
+  CONSTRAINT chk_element_ids CHECK (attack_type_id BETWEEN 1 AND 18 AND defense_type_id BETWEEN 1 AND 18),
+  CONSTRAINT chk_matchup_value CHECK (multiplier IN (0.50,1.00,2.00))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

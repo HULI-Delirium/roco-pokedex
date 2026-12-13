@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import Date, Enum, Numeric, String
+from sqlalchemy import Date, Enum, Numeric, String, ForeignKey
 from sqlalchemy.dialects.mysql import BIGINT, INTEGER, SMALLINT, TINYINT
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -68,6 +68,7 @@ class Sprite(Base):
     handbook_no: Mapped[int | None] = mapped_column(SMALLINT(unsigned=True), nullable=True)
     is_leader_form: Mapped[int] = mapped_column(TINYINT(display_width=1), default=0)
     implemented: Mapped[int] = mapped_column(TINYINT(display_width=1), default=1)
+    random_egg_ok: Mapped[int] = mapped_column(TINYINT(display_width=1), default=1)
 
 
 class Move(Base):
@@ -122,3 +123,25 @@ class EggCase(Base):
     expected_medal: Mapped[str] = mapped_column(Enum('big', 'small', 'none', name='expected_medal'))
     note: Mapped[str | None] = mapped_column(String(64), nullable=True)
     recorded_at: Mapped[date] = mapped_column(Date)
+
+class TypeRuleSet(Base):
+    __tablename__ = 'type_rule_set'
+
+    id: Mapped[int] = mapped_column(UINT, primary_key=True, autoincrement=True)
+    version_label: Mapped[str] = mapped_column(String(96), unique=True)
+    source_ref: Mapped[str] = mapped_column(String(768))
+    source_sha256: Mapped[str] = mapped_column(String(64))
+    verified_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(Enum('pending','verified','retired'), default='pending')
+    dual_weak_multiplier: Mapped[Decimal] = mapped_column(Numeric(4, 2))
+    dual_resist_multiplier: Mapped[Decimal] = mapped_column(Numeric(4, 2))
+    mixed_multiplier: Mapped[Decimal] = mapped_column(Numeric(4, 2))
+
+
+class TypeMatchup(Base):
+    __tablename__ = 'type_matchup'
+
+    rule_set_id: Mapped[int] = mapped_column(UINT, ForeignKey('type_rule_set.id'), primary_key=True)
+    attack_type_id: Mapped[int] = mapped_column(TINYINT(unsigned=True), ForeignKey('type.id'), primary_key=True)
+    defense_type_id: Mapped[int] = mapped_column(TINYINT(unsigned=True), ForeignKey('type.id'), primary_key=True)
+    multiplier: Mapped[Decimal] = mapped_column(Numeric(4, 2))
