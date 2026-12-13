@@ -49,9 +49,7 @@ py -3.12 -m pip install -r backend/requirements.txt
 前端依赖：
 
 ```powershell
-cd frontend
-npm install
-cd ..
+npm.cmd --prefix frontend ci
 ```
 
 ## 3. 数据：仓库为什么不带 `data/upstream/`
@@ -100,13 +98,15 @@ data/upstream/public/assets/webp/friends/...
 
 ## 4. 建库、建表、导入
 
+> 下方流程只用于全新空库。已有数据库执行[增量升级](09-data-maintenance.md#7-已有库升级与规则版本维护)，避免建表脚本的 DROP 和全量导入的删除操作。
+
 1）复制环境变量模板，填数据库密码（**不要提交 `.env`**）：
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-`.env` 里至少要有：`DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`DB_NAME`。
+按模板填写 `ROCO_DB_*`，特别是 `ROCO_DB_URL` 和 `ROCO_DB_TEST_URL`。分别指向本机 roco 和 roco_test，不可复用同一个库。
 
 2）建库和账号（用 root 执行一次）：
 
@@ -119,12 +119,15 @@ GRANT ALL PRIVILEGES ON roco_test.* TO 'roco'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-3）建表 + 种子 + 导入（导入是幂等的，可重复跑）：
+3）在全新开发库和测试库建表并写入属性种子，仅开发库导入业务及课设属性数据。
 
 ```powershell
 mysql -u roco -p roco -e "source db/schema.sql"
 mysql -u roco -p roco -e "source db/seed/type_order.sql"
+mysql -u roco -p roco_test -e "source db/schema.sql"
+mysql -u roco -p roco_test -e "source db/seed/type_order.sql"
 py -3.12 -X utf8 tools/import_all.py
+py -3.12 -X utf8 tools/import_type_rules.py --db roco
 py -3.12 -X utf8 tools/dbcheck.py
 ```
 
@@ -159,8 +162,7 @@ py -3.12 -X utf8 tools/dbcheck.py
 py -3.12 -m uvicorn app.main:app --app-dir backend --port 8000 --reload
 
 # 终端 2：前端（Vite 已把 /api 代理到 8000）
-cd frontend
-npm run dev
+npm.cmd --prefix frontend run dev
 ```
 
 打开 `http://127.0.0.1:5173`。接口文档：`http://127.0.0.1:8000/docs`。
@@ -168,9 +170,7 @@ npm run dev
 ### 生产模式
 
 ```powershell
-cd frontend
-npm run build
-cd ..
+npm.cmd --prefix frontend run build
 py -3.12 -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
 ```
 
@@ -179,19 +179,19 @@ py -3.12 -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
 ## 6. 测试
 
 ```powershell
-# 后端单元/接口测试（基线 40 passed）
+# 后端单元/接口测试（研究室版本 52 passed）
 py -3.12 -m pytest backend/tests -q
 
 # 生产模式 UI 冒烟（需先起 8000，且装了 Playwright + Edge）
 py -3.12 tools/ui_test.py
 ```
 
-改了 SQL 或导入逻辑，额外跑：
+改了 SQL 或导入逻辑，可在已升级的开发库只读复查。浏览器用例、隔离事务与旧版 UI 断言差异见[测试方案](06-test-plan.md)。
 
 ```powershell
-py -3.12 -X utf8 tools/import_all.py
-py -3.12 -X utf8 tools/dbcheck.py
-mysql -u roco -p roco_test < db/verify.sql
+py -3.12 -X utf8 tools/dbcheck.py --db roco
+py -3.12 -X utf8 tools/check_orm.py --db roco
+py -3.12 -X utf8 tools/verify_analysis.py
 ```
 
 ## 7. 分支、提交、PR

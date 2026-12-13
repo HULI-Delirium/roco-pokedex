@@ -1,11 +1,15 @@
 # 洛克王国：世界 · 精灵数据平台
 
-《数据库系统原理》课程设计。把上游图鉴数据（`pets/*.json` + BinData 配置表）导入自建 MySQL，用网页提供四类查询：
+《数据库系统原理》课程设计。把上游图鉴数据（`pets/*.json` + BinData 配置表）导入自建 MySQL，网页支持以下查询。
 
 1. **图鉴筛选**（精灵级，已实装 605 只；名字 / 编号 / 属性多选）
 2. **属性分层筛选**（五层优先级：双全中 → 纯属性 → 混属性，组间按点选顺序）
 3. **蛋反解**（明牌蛋：蛋重 + 尺寸 → 体型百分比 t → 成体体重/身高 + 奖牌；随机蛋：双区间候选，不给概率）
-4. **技能学习面反查**（本身可学 / 技能石可学，按精灵聚合）
+4. **技能学习面反查**（本身可学 / 技能石可学，多技能包含、排除及至少命中 K 项）
+5. **精灵档案**（六维能力、属性分析、家族进化树和路径）
+6. **研究室**（三只精灵对比、七项排行、单属性星盘）
+
+属性星盘使用 2026-05-25 的课设快照。正式服倍率与进攻推荐仍待核验。日常查询不显示答辩示例。点击导航栏「演示」后，排行可一键切换水系合并榜，星盘下方会出现双属性示例。
 
 评分重心在**数据库层**：ER、范式、视图、索引、CHECK、生成列、事务、EXISTS 半连接。
 前端够清晰即可，不为了好看牺牲数据库侧的工作量。
@@ -40,9 +44,11 @@
 
 ## 从零跑起来
 
+**已有数据库请先看[增量升级说明](docs/09-data-maintenance.md#7-已有库升级与规则版本维护)。** 下方建表脚本含 DROP，完整导入会清空并重写业务表。只在全新空库使用。先按[组员指南 §3–4](docs/12-team-onboarding.md) 准备快照、本地库和账号，配置开发库和测试库的 URL。
+
 ```powershell
 # 1. 环境与依赖
-Copy-Item .env.example .env                      # 填 DB 密码
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }  # 填写本机配置
 py -3.12 -m pip install -r backend/requirements.txt
 
 # 2. 建表 + 种子（两条都可在 mysql 客户端里 source）
@@ -51,16 +57,18 @@ mysql -u roco -p roco -e "source db/seed/type_order.sql"
 
 # 3. 导入数据（幂等，约 1.5 s）
 py -3.12 -X utf8 tools/import_all.py
+py -3.12 -X utf8 tools/import_type_rules.py --db roco
 py -3.12 -X utf8 tools/dbcheck.py                 # 行数 + 断言 + 三蛋回归
 
 # 4. 起后端（:8000）
 py -3.12 -m uvicorn app.main:app --app-dir backend --port 8000
 
 # 5. 起前端（:5173，已配 /api 代理到 :8000）
-cd frontend ; npm install ; npm run dev
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run dev
 ```
 
-打开 `http://127.0.0.1:5173`：图鉴 / 蛋反解 / 技能。后端接口文档在 `http://127.0.0.1:8000/docs`。
+打开 `http://127.0.0.1:5173`：图鉴 / 蛋反解 / 技能 / 研究室。后端接口文档在 `http://127.0.0.1:8000/docs`。
 
 ## 发布成一个网页
 

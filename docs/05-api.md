@@ -1,7 +1,7 @@
 # 接口契约（P7 · v1）
 
 > 服务：FastAPI · 同步 SQLAlchemy 2.x · PyMySQL · 端口 8000（本地）
-> 契约状态：P7 冻结；业务接口暂返回 **501**，P8–P10 按本文件实现，前端 P11 按本文件对接。
+> 2026-12-13 增量扩展至 17 个接口。原接口契约保留。参数模型及可交互示例见本机 /docs。
 > 统一错误体：`{"code": "...", "message": "...", "detail": ...}`；成功响应直接返回数据（分页接口返回 `{items,total,page,size}`）。
 
 | # | 方法 | 路径 | 状态 |
@@ -13,7 +13,19 @@
 | 4 | GET | `/api/moves` | ✅ P9 已实现 |
 | 5 | GET | `/api/moves/{id}/learners` | ✅ P9 已实现（EXISTS 半连接） |
 | 6 | POST | `/api/egg/solve` | ✅ P10 已实现（明牌蛋；三蛋回归通过） |
-| 7 | POST | `/api/egg/candidates` | ✅ D-026 已实现（随机蛋：双区间命中、距中点排序、无概率） |
+| 7 | POST | `/api/egg/candidates` | ✅ D-027 已实现，随机蛋双区间命中、面积排序、无概率 |
+
+| # | 方法 | 路径 | 功能 |
+|---|---|---|---|
+| 8 | GET | `/api/analysis/compare` | 三只以内同图对比 |
+| 9 | GET | `/api/analysis/rankings` | 分组榜单、聚合与分页 |
+| 10 | GET | `/api/sprites/{sprite_id}/evolution-tree` | 可见家族森林 |
+| 11 | GET | `/api/evolution/path` | 起点到目标的有向路径 |
+| 12 | POST | `/api/moves/search-combination` | 正反向技能组合 |
+| 13 | GET | `/api/types/matrix` | 已核验单属性矩阵 |
+| 14 | GET | `/api/types/effectiveness` | 单次攻击倍率 |
+| 15 | GET | `/api/sprites/{sprite_id}/matchups` | 目标弱点与抗性 |
+| 16 | POST | `/api/analysis/counters` | 具备实际攻击技能的精灵 |
 
 ---
 
@@ -199,3 +211,52 @@
 - **不返回 `prob_model`/百分比**：候选之间没有先验可谈，第一名只标「最可能」；
 - `limit` 默认 50、最大 200；候选为空返回 `total: 0` + HTTP 200；
 - 前端 `/egg` 分「随机蛋 / 明牌蛋」两个 tab：随机蛋走本接口，明牌蛋仍走 `/api/egg/solve`（t、成体、奖牌、残差）。
+
+## 8. 研究室数值分析
+
+- GET `/api/analysis/compare?ids=3001&ids=3002&ids=3003`。1–3 个不同的正整数，返回 items、scale 和合并榜参与数 total。每项有 id、name、display_name、types、is_leader_form、stat_total、stats、delta、ranking。首只为基准，缺失数据的名次为空，任一侧缺失时差值为空。初始三只总和 370、372、368。
+- GET `/api/analysis/rankings?metric=stat_total&leader_scope=all&type_id=4&page=1&size=24`。metric 默认为 stat_total，还支持 hp、phy_atk、phy_def、mag_atk、mag_def、spd。范围 normal（默认）、leader、all。type_id 可省略，或设为 1–18。page 从 1 起，size 1–100。返回 items、total、page、size、average、highest、lowest。每项含 ranking 与 score。空页仍保留统计值。
+
+## 9. 进化
+
+- GET `/api/sprites/3307/evolution-tree` 返回 family_id、current_root、roots 和 nodes。每个节点含 root_id、depth、parent_id、condition 与精灵摘要。父指针即对应真实边，空条件表示未收录。
+- GET `/api/evolution/path?from_id=3307&to_id=5050` 返回 reachable、reason、steps 与有序 nodes。例子为 3307、3451、5050 共两步。同一节点为零步。逆向、兄弟分支、独立起点和跨族返回 200 及具体原因，不可达的 steps 为 null。不存在或未实装返回 404。多父、跨族边、循环或超过 32 步返回 409。
+
+## 10. 技能组合
+
+POST `/api/moves/search-combination`，以下请求返回 73 只。各组按 ID 去重后上限 8，至少填一组。match_mode 为 all（默认）、any、at_least，只有 at_least 需要 min_matches，范围 1 至包含项数。
+
+```json
+{
+  "include_move_ids":[7020490,7020620,7021110],
+  "exclude_move_ids":[7020970],
+  "match_mode":"at_least",
+  "min_matches":2,
+  "learn_scope":"all",
+  "leader_scope":"all",
+  "type_ids":[],
+  "type_mode":"any",
+  "stat_floors":{},
+  "page":1,
+  "size":24
+}
+```
+
+组合和进攻候选共用以下可选条件。learn_scope 取 all、native（level + pool）、level、stone 或 pool。leader_scope 默认 all。type_ids 最多两个不同的 1–18，type_mode 取 any 或 all。stat_min、stat_max 限制总和，stat_floors 接收形如 `{"hp":70,"spd":60}` 的单项下限。设置任何数值限制均排除全零记录。分页同排行。参数冲突或未知编号返回 422。
+
+返回每只精灵的 hits、skills。每个技能含 move_id、name 以及来源数组 sources。来源含 method、level，空数组代表未命中。仅排除查询结果没有包含技能证据。
+
+## 11. 版本化属性分析
+
+以下四个接口都返回 snapshot 和 rule。缺少已核验完整版本时返回 200，rule 为 null，message 说明原因，数据数组为空。可用版本包含 id、version_label、source_ref、source_sha256、verified_at。正式服务没有切换到候选版本的请求参数。
+
+- GET `/api/types/matrix` 返回 324 个 cells，字段为 attack_type_id、defense_type_id 和 multiplier。
+- GET `/api/types/effectiveness?attack_type_id=2&defense_type_id=5&second_type_id=6`，第二防守属性可省略，两个防守属性不能相同。返回 defense_type_ids 和一项 effects，含 primary、secondary、multiplier 和 group。
+- GET `/api/sprites/3451/matchups` 自动使用精灵属性，返回各攻击属性的 18 项 effects。
+- POST `/api/analysis/counters`，例如 `{"target_id":3451,"attack_type_id":2,"learn_scope":"native"}`。target_id 必填，attack_type_id 可选，可附加 §10 公共条件。每只候选包含 best_multiplier、skill_count、skills。技能证据含 move_id、name、type_id、category、multiplier、power、condition、sources。power 为空时显示条件威力。
+
+### 11.1 独立的课设快照
+
+GET `/api/types/snapshot` 不接收版本选择参数。成功时返回 snapshot（提交和日期）、source（固定版本的原文件链接）、cells（324 项）。每项只含 attack_type_id、defense_type_id、relation，三个取值分别为 weak（攻击克制防守）、resist（防守抵抗攻击）、neutral（中性）。例如火攻草守返回 `{"attack_type_id":3,"defense_type_id":2,"relation":"weak"}`。
+
+只读取固定 pending 快照。记录缺失、状态变化、摘要不符、缺格或格子变动都返回 409。该接口不输出倍率或合成结果，不影响 §11 的四个核验接口。

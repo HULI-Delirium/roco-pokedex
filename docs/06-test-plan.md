@@ -25,6 +25,8 @@
 
 ## 3. 蛋反解
 
+下表保留历史验收记录。E1 和 E5 使用旧默认入口，当前随机蛋与明牌蛋分开验收，见 §10。
+
 | 编号 | 前置 | 操作 | 期望 | 实际 | 通过 |
 |---|---|---|---|---|---|
 | E1 | — | 19.618 kg / 33 cm | 7 个候选；首条 3014 阿米亚特，t=99.00%，成体 49.093 kg，大块头，残差 0.09 | 完全一致 | ✅ |
@@ -93,3 +95,51 @@
 
 结论：单潜变量模型对随机蛋失效（t 相关性 0.05/0.012）；当前口径保证真种一定在候选里。
 
+
+## 9. 阶段 2–6 研究室回归（2026-12-13）
+
+保留原用例，新增 backend/tests/test_analysis.py。测试在 roco_test 内用事务夹具验证，结束回滚。隔离实验要求测试库业务表与规则表为空，如果非空则停止。不要清空已有数据。运行顺序如下，避免不同脚本同时使用同一测试库。
+
+```powershell
+Set-Location 'D:\dev\roco-pokedex'
+.\.venv\Scripts\python.exe -X utf8 -m pytest backend/tests -q
+.\.venv\Scripts\python.exe -X utf8 tools/dbcheck.py --db roco
+.\.venv\Scripts\python.exe -X utf8 tools/check_orm.py --db roco
+.\.venv\Scripts\python.exe -X utf8 tools/check_analysis_baseline.py --explain
+.\.venv\Scripts\python.exe -X utf8 tools/verify_analysis.py --isolated --plans .venv/analysis/plans
+.\.venv\Scripts\python.exe -X utf8 tools/analysis_indexes.py
+npm.cmd --prefix frontend run build
+$env:PYTHONPATH = Join-Path (Get-Location) '.venv\ui-deps'
+foreach ($port in 5173,8000) {
+    $env:ROCO_BASE = "http://127.0.0.1:$port"
+    $env:ROCO_SHOTS = ".venv/analysis/$port"
+    .\.venv\Scripts\python.exe -X utf8 tools/ui_analysis.py
+    .\.venv\Scripts\python.exe -X utf8 tools/ui_observatory.py
+}
+```
+
+浏览器测试需要 Edge、Playwright 和两个已启动的本地服务。原 UI 脚本独立复现见 [早期验收](16-observatory-qa.md)。本机结果如下。
+
+| 项目 | 核对方式与结果 |
+|---|---|
+| pytest | 原 40 项保留，新增 12 项，合计 52 通过、1 条 StarletteDeprecationWarning |
+| 种族值 | 实库 7 指标逐只核对，包含跨页、同名形态、并列、空页。测试库覆盖全零、基准缺失、301 自动扩展至 350 |
+| 进化 | 203 个家族逐边比对，369 条边及条件一致。零步、反向、分支、多父、环、32/33 步、未实装及跨族均有断言 |
+| 技能 | 去重、等级和技能石多来源、仅排除、方式过滤、组合冲突、非法属性与区间、真实命中数回归 |
+| 属性 | 单元测试逐格还原 3,078 项及反序。外键、重复主键、非法倍率及分类、缺格关闭、状态技能和动态属性排除，隔离候选的 2,447 条证据与关系表相等 |
+| 浏览器 | 320、360、390、768、1280、1440、1920 七档，检查页面宽度、查询、回退、翻页、图例、禁用状态。隔离页面使用 TestClient 及回滚事务，普通站点的倍率保持待核验 |
+| 原 UI | 仍为 7/9，默认随机蛋与历史明牌蛋断言不一致。明牌蛋名字识别已在 §10 单独复测 |
+| 性能 | 预热及 30 次采样，见 [高级 SQL 实验](17-analysis-sql.md) |
+
+### 9.1 属性星盘回归
+
+2026-12-13 在 5173 开发页和 8000 构建页复跑上方 ui_analysis.py。每个端口 10 个场景各校验 7 档宽度。普通站点的课设表有 50 格克制、63 格抵抗、211 格中性，未出现倍率。交换火和草后从火克制草变为火抵抗草。方向键加回车可选择单元格。搜索形态 3451，选择地系防守，从档案跳转并刷新，仍为草系克制地系。水系合并榜 1、1、2、3 的四枚奖章和前两名等长条均已检查。
+
+测试库校验无快照、逐格对应原数据、单格被改时拒绝返回，以及查询快照后正式矩阵、弱点、进攻接口仍关闭。隔离演示结束后事务回滚，普通站点再次显示待核验。
+
+## 10. 提交前本地复查（2026-12-14）
+
+- 复用 §9 命令。pytest 52 通过，Starlette 测试客户端有一条弃用警告。ORM 10 表 72 列无差异。开发库 605 只可见精灵、203 个家族、369 条可见进化边、17,394 条学习关系。隔离流程结束后检查测试库回滚。
+- 5173 与 8000 各运行 ui_analysis.py 的 11 个场景、7 种宽度，以及 ui_observatory.py 的图鉴与研究室各 15 档宽度，均通过。验证日常隐藏答辩示例、演示显示、退出隐藏，风铃暂停、减少动态效果、重播、星门、返回和手机菜单。
+- 随机蛋默认输入 19.618 kg 和 33 cm，首项嘟嘟煲、四条假设。明牌蛋用阿米亚特、amiyate、3014 分别提交，均请求 3014，结果为大块头、三条假设。晶石蜗列出六个形态，蓝锥矿对应 3451。未知名称提示找不到，禁止默认取第一条。
+- 原 tools/ui_test.py 仍为 7/9，两个旧断言在未指定模式时要求阿米亚特和三条假设。保留失败记录与原测试。

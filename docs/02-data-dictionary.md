@@ -378,3 +378,29 @@ moves.json=475 ; id 范围 1..3643 ; 与 SKILL_CONF 交集=0
 | 任意抽 3 个数字能复制命令跑出同样结果 | `tools/probe_p3.py`（12 个小节） | ✅ |
 | 没有大段 JSON 原文 | 脚本只打印统计与单行样例 | ✅ |
 | 遗留问题列成 TODO 不藏 | §五（6 条） | ✅ |
+
+## 研究室增量字典（2026-12-13）
+
+### type_rule_set
+
+| 字段 | MySQL 类型 | 约束和用途 |
+|---|---|---|
+| id | INT UNSIGNED | 自增主键 |
+| version_label | VARCHAR(96) | 唯一版本标签 |
+| source_ref | VARCHAR(768) | 非空证据引用 |
+| source_sha256 | CHAR(64) | 64 位小写十六进制，原始文件摘要 |
+| verified_at | DATE NULL | 已核验时必填，未来日期不对外提供 |
+| status | ENUM | pending 待核验、verified 已核验、retired 已停用。函数唯一索引保证至多一个 verified |
+| dual_weak_multiplier | DECIMAL(4,2) | 双重克制，大于 1 |
+| dual_resist_multiplier | DECIMAL(4,2) | 双重抵抗，在 0 和 1 之间 |
+| mixed_multiplier | DECIMAL(4,2) | 克制与抵抗同时成立时的倍率，大于 0 |
+
+### type_matchup
+
+rule_set_id 为 INT UNSIGNED，外键到 type_rule_set.id。attack_type_id 和 defense_type_id 均为 TINYINT UNSIGNED，范围 1–18，分别外键到 type.id。三者依次组成主键。multiplier 使用 DECIMAL(4,2)，允许 0.50、1.00、2.00。所有字段非空。反向索引 idx_matchup_defense 按版本、防守、攻击排列。由主键、值域与总数 324 可证明该版单属性矩阵无缺格。
+
+### 视图与现有映射
+
+- v_sprite_stat_valid 暴露已实装且 stat_total 大于零的精灵 ID、六项能力、总和及首领标记。原表六项非空，快照中总和非零且单项为零的记录为 0。
+- v_sprite_type_member 将两列属性拆成 (sprite_id, type_id)。原有主副属性不等约束保证同一精灵不重复。
+- 补齐已有 sprite.random_egg_ok 的 ORM 映射。蛋反解接口保持原口径。

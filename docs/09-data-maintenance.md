@@ -109,3 +109,31 @@ py -3.12 -X utf8 -m pytest backend/tests -q
 - 不要 `UPDATE sprite SET ...` 手工改库——下次导入就没了；
 - 不要改 `data/upstream`（它是上游工作副本）；
 - 不要在 CSV 里编造数据：没有来源就留空并在 `source` 写"待核实"，不要写"官方"。
+
+## 7. 已有库升级与规则版本维护
+
+首次初始化仅在确认全新空库时使用完整 db/schema.sql 和原有 type_order 种子、导入流程。在已经使用的数据库中，禁止执行带 DROP 的建表脚本或全量重导。开发库与测试库均使用下列增量流程。无 --apply 只列出计划。
+
+```powershell
+foreach ($db in 'roco_test','roco') {
+    .\.venv\Scripts\python.exe -X utf8 tools/upgrade_analysis.py --db $db
+    if ($LASTEXITCODE -ne 0) { throw "检查失败 $db" }
+    .\.venv\Scripts\python.exe -X utf8 tools/upgrade_analysis.py --db $db --apply
+    if ($LASTEXITCODE -ne 0) { throw "升级失败 $db" }
+}
+.\.venv\Scripts\python.exe -X utf8 tools/import_type_rules.py --db roco
+.\.venv\Scripts\python.exe -X utf8 tools/dbcheck.py --db roco
+```
+
+upgrade_analysis 仅从 db/schema.sql 读取白名单的 CREATE 语句，核对已有对象的类别和列名顺序。不会替换任何已有对象。MySQL DDL 会隐式提交，失败后应检查已创建对象，修复原因后重跑。测试库保持空业务表，测试脚本自行创建事务内数据。
+
+候选导入锁定 4f685ac 的 SHA-256，仅向新版本写入 324 条有向关系，按攻击和防守逐格对账。重复运行保留现有状态。完整性或哈希异常时回滚。当前只导入 pending，开发库没有可用倍率。
+
+### 核验与发布边界
+
+1. 收集与目标正式服对应的版本号、游戏内表或可复核实测来源，核对单属性 324 格、六类合成情况及特殊技能 ID。社区资料见 [事实 §6.3](00-facts.md)。
+2. 如果来源变化，建立新版本标签和摘要。按新证据校验新的候选数据，保留历史版本。不要把旧快照的日期写成正式服核验日期。
+3. 先在隔离库验证所有 3,078 种组合和主副互换，再检查候选证据。只有经团队确认的版本才可在同一事务中停用旧版本并写入新版本来源、核验日期与 verified 状态。唯一索引阻止两个版本同时生效。正式服务无发布接口，本次没有启用候选版本。
+4. 若检测到缺格、日期异常或无已核验版本，接口返回空分析和说明。校验通过前保持关闭。
+
+5. 定性星盘的快照固定为 4f685ac。若更新课设数据，先核对源文件摘要、名字和 ID 映射、全部 324 格，再同步调整导入脚本、快照 SQL、来源链接、日期和有序关系摘要。关系摘要以攻击 ID、守方 ID 升序，将克制、中性、抵抗分别编码为字符 2、1、0，直接拼接后计算 SHA-256。正式倍率仍按上述步骤独立核验。
