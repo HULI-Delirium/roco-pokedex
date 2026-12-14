@@ -1,7 +1,7 @@
 # 验收用例（P12）
 
 > 环境：`roco`（已导入 1057 只（D-024 删 8 条 0 种族值占位），产品只暴露已实装 605 只）；后端 :8000、前端 :5173
-> 回归命令：`py -3.12 -X utf8 -m pytest backend/tests -q`（27 passed）、`py -3.12 -X utf8 tools/ui_test.py`（9/9）、`npm run build`
+> 回归命令：`py -3.12 -X utf8 -m pytest backend/tests -q`（52 passed）、`py -3.12 -X utf8 tools/ui_test.py`（9/9）、`npm run build`
 > 「实际」列全部来自真实运行；前端交互项由 Playwright 驱动本机 Edge 实测（`tools/ui_test.py`）。
 
 ## 1. 图鉴筛选
@@ -59,7 +59,7 @@
 
 | 项 | 命令 | 结果 |
 |---|---|---|
-| 后端单测 | `pytest backend/tests -q` | **39 passed** |
+| 后端单测 | `pytest backend/tests -q` | **52 passed**（缺 `data/upstream` 时 49 passed + 3 skipped） |
 | 前端交互 | `tools/ui_test.py` | **9/9 passed**（含「选第 3 个属性」截图 `docs/screens/06-third-chip.png`） |
 | 前端构建 | `npm run build` | ✓ |
 | 数据自检 | `tools/dbcheck.py` | 8 表行数一致；9 条断言、7 条外键孤儿全 0 |

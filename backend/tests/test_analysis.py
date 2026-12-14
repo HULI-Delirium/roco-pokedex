@@ -1,6 +1,7 @@
 """研究室隔离测试，使用测试库中的临时事务，完成后整笔回滚。"""
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from app.db import SessionLocal, get_db
@@ -8,6 +9,15 @@ from app.main import app
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
+# 上游课设数据不入库（见 docs/12 §3），缺少时跳过依赖它的事务内核对，而不是报错。
+UPSTREAM_TYPES = (
+    Path(__file__).resolve().parents[2] / "data/upstream/public/data/types.json"
+)
+requires_upstream = pytest.mark.skipif(
+    not UPSTREAM_TYPES.is_file(),
+    reason="需要 data/upstream/public/data/types.json（获取方式见 docs/12 §3）",
+)
 
 
 @pytest.fixture()
@@ -195,6 +205,7 @@ def test_rule_unavailable(client: TestClient, lab: Session) -> None:
     )
 
 
+@requires_upstream
 def test_candidate_calculations(client: TestClient, lab: Session) -> None:
     import sys
     from pathlib import Path
@@ -291,6 +302,7 @@ def test_depth_limit(client: TestClient, lab: Session) -> None:
     assert client.get("/api/sprites/92000/evolution-tree").status_code == 409
 
 
+@requires_upstream
 def test_counter_sources(client: TestClient, lab: Session) -> None:
     import sys
     from pathlib import Path
@@ -334,6 +346,7 @@ def test_counter_sources(client: TestClient, lab: Session) -> None:
     )
 
 
+@requires_upstream
 def test_snapshot_relations(client: TestClient, lab: Session) -> None:
     import sys
     from pathlib import Path

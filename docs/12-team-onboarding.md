@@ -186,6 +186,8 @@ py -3.12 -m pytest backend/tests -q
 py -3.12 tools/ui_test.py
 ```
 
+还没按 §3 补 `data/upstream` 时，依赖课设快照的 3 个分析用例会自动跳过，结果 `49 passed, 3 skipped`；补齐上游数据后恢复 `52 passed`。
+
 改了 SQL 或导入逻辑，可在已升级的开发库只读复查。浏览器用例、隔离事务与旧版 UI 断言差异见[测试方案](06-test-plan.md)。
 
 ```powershell
